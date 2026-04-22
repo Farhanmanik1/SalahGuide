@@ -56,15 +56,7 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            // Required for TFLite: exclude conflicting native libs
-            pickFirsts += "lib/*/libtensorflowlite_jni.so"
-            pickFirsts += "lib/*/libtensorflowlite_gpu_jni.so"
         }
-    }
-
-    // TFLite: keep .tflite assets uncompressed for direct MappedByteBuffer loading
-    androidResources {
-        noCompress += "tflite"
     }
 }
 
@@ -118,19 +110,6 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-
-    // --- CameraX ---
-    implementation(libs.camerax.core)
-    implementation(libs.camerax.camera2)
-    implementation(libs.camerax.lifecycle)
-    implementation(libs.camerax.view)
-
-    // --- TFLite ---
-    implementation(libs.tflite)
-    implementation(libs.tflite.support)
-    // GPU delegate (optional, gracefully falls back to CPU)
-    implementation(libs.tflite.gpu)
-    implementation(libs.tflite.gpu.delegate.plugin)
 
     // --- Location ---
     implementation(libs.play.services.location)

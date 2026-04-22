@@ -157,8 +157,6 @@ private fun hasUsageAccess(context: Context): Boolean {
 private fun hasOverlayPermission(context: Context): Boolean =
     Settings.canDrawOverlays(context)
 
-private fun hasCameraPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 private fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -191,17 +189,12 @@ fun PermissionsPage() {
     }
 
     // Derive permission states — will recompute whenever refreshTick changes
-    val cameraGranted   = remember(refreshTick) { hasCameraPermission(context) }
     val locationGranted = remember(refreshTick) { hasLocationPermission(context) }
     val notifGranted    = remember(refreshTick) { hasNotificationPermission(context) }
     val usageGranted    = remember(refreshTick) { hasUsageAccess(context) }
     val overlayGranted  = remember(refreshTick) { hasOverlayPermission(context) }
 
     // Runtime permission launchers
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { refreshTick++ }
-
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { refreshTick++ }
@@ -210,7 +203,7 @@ fun PermissionsPage() {
         ActivityResultContracts.RequestPermission()
     ) { refreshTick++ }
 
-    val allGranted = cameraGranted && locationGranted && notifGranted && usageGranted && overlayGranted
+    val allGranted = locationGranted && notifGranted && usageGranted && overlayGranted
 
     Column(
         modifier = Modifier
@@ -229,15 +222,7 @@ fun PermissionsPage() {
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 1. Camera
-        PermissionRow(
-            title = "Camera",
-            description = "For prayer mat verification",
-            granted = cameraGranted,
-            onRequest = { cameraLauncher.launch(Manifest.permission.CAMERA) }
-        )
-
-        // 2. Location
+        // 1. Location
         PermissionRow(
             title = "Location",
             description = "For accurate prayer times",

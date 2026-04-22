@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.salatguard.app-mergeDebugResources-77:/values-ko/values-ko.xml",
+            "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-ko/values-ko.xml",
             "map": [
                 {
                     "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\11617f1318f2fb3835b876538fb28e03\\transformed\\jetified-play-services-base-18.5.0\\res\\values-ko\\values.xml",

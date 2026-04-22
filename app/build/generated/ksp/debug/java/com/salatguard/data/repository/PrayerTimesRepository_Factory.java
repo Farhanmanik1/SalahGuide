@@ -2,7 +2,7 @@ package com.salatguard.data.repository;
 
 import android.content.Context;
 import com.salatguard.data.local.PrayerDao;
-import com.salatguard.data.remote.AladhanApiService;
+import com.salatguard.data.remote.IslamicApiService;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
 import dagger.internal.QualifierMetadata;
@@ -27,7 +27,7 @@ import javax.inject.Provider;
 public final class PrayerTimesRepository_Factory implements Factory<PrayerTimesRepository> {
   private final Provider<Context> contextProvider;
 
-  private final Provider<AladhanApiService> apiServiceProvider;
+  private final Provider<IslamicApiService> apiServiceProvider;
 
   private final Provider<PrayerDao> prayerDaoProvider;
 
@@ -36,7 +36,7 @@ public final class PrayerTimesRepository_Factory implements Factory<PrayerTimesR
   private final Provider<UserPreferencesRepository> userPrefsRepositoryProvider;
 
   public PrayerTimesRepository_Factory(Provider<Context> contextProvider,
-      Provider<AladhanApiService> apiServiceProvider, Provider<PrayerDao> prayerDaoProvider,
+      Provider<IslamicApiService> apiServiceProvider, Provider<PrayerDao> prayerDaoProvider,
       Provider<LocationRepository> locationRepositoryProvider,
       Provider<UserPreferencesRepository> userPrefsRepositoryProvider) {
     this.contextProvider = contextProvider;
@@ -52,13 +52,13 @@ public final class PrayerTimesRepository_Factory implements Factory<PrayerTimesR
   }
 
   public static PrayerTimesRepository_Factory create(Provider<Context> contextProvider,
-      Provider<AladhanApiService> apiServiceProvider, Provider<PrayerDao> prayerDaoProvider,
+      Provider<IslamicApiService> apiServiceProvider, Provider<PrayerDao> prayerDaoProvider,
       Provider<LocationRepository> locationRepositoryProvider,
       Provider<UserPreferencesRepository> userPrefsRepositoryProvider) {
     return new PrayerTimesRepository_Factory(contextProvider, apiServiceProvider, prayerDaoProvider, locationRepositoryProvider, userPrefsRepositoryProvider);
   }
 
-  public static PrayerTimesRepository newInstance(Context context, AladhanApiService apiService,
+  public static PrayerTimesRepository newInstance(Context context, IslamicApiService apiService,
       PrayerDao prayerDao, LocationRepository locationRepository,
       UserPreferencesRepository userPrefsRepository) {
     return new PrayerTimesRepository(context, apiService, prayerDao, locationRepository, userPrefsRepository);

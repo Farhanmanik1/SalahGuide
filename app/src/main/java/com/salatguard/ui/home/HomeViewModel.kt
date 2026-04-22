@@ -85,23 +85,29 @@ class HomeViewModel @Inject constructor(
         _hasUsageStats.value = mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** Fetch by city name — does NOT require Location runtime permission */
+    /**
+     * Fetches prayer times using device GPS.
+     * IslamicAPI is coordinate-based, so city name is only saved as a label.
+     */
+    @androidx.annotation.RequiresPermission(anyOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     fun fetchByCity(city: String, country: String = "India") {
-        val trimmedCity = city.trim()
-        if (trimmedCity.isEmpty()) return
         viewModelScope.launch {
             _prayerUiState.value = HomeUiState.Loading
-            val result = prayerTimesRepository.getTodayScheduleByCity(trimmedCity, country)
-            if (result.isSuccess) {
-                userPreferencesRepository.setCityName(trimmedCity)
+            // Save city name as a display label
+            if (city.trim().isNotEmpty()) {
+                userPreferencesRepository.setCityName(city.trim())
                 userPreferencesRepository.setCountryName(country)
+                _cityInput.value = city.trim()
+            }
+            // Always fetch by GPS coordinates (IslamicAPI is coordinate-only)
+            val result = prayerTimesRepository.getTodaySchedule(forceRefresh = true)
+            if (result.isSuccess) {
                 val schedule = result.getOrThrow()
-                // Schedule exact AlarmManager triggers for each remaining prayer today
                 prayerAlarmScheduler.schedulePrayerAlarms(schedule)
                 _prayerUiState.value = HomeUiState.Success(schedule)
             } else {
                 _prayerUiState.value = HomeUiState.Error(
-                    "City not found: \"$trimmedCity\". Try a larger city or check spelling."
+                    "Could not fetch prayer times. Check your location permissions."
                 )
             }
         }

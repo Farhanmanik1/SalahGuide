@@ -1,9 +1,5 @@
 package com.salatguard.ui.home
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -37,7 +33,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.salatguard.domain.model.Prayer
 import com.salatguard.domain.model.PrayerName
 import com.salatguard.domain.model.PrayerSchedule
-import com.salatguard.service.AppLockForegroundService
 import com.salatguard.util.TimeUtils
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -46,12 +41,14 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onNavigateToSettings: () -> Unit,
+    onNavigateToSettings:    () -> Unit,
     onNavigateToManualTimes: () -> Unit,
-    onNavigateToTasbih: () -> Unit,
-    onNavigateToHadiths: () -> Unit,
-    onNavigateToAsma: () -> Unit,
-    onScheduleSync: () -> Unit,
+    onNavigateToTasbih:      () -> Unit,
+    onNavigateToHadiths:     () -> Unit,
+    onNavigateToAsma:        () -> Unit,
+    onNavigateToQuran:       () -> Unit,
+    onNavigateToNamazGuide:  () -> Unit,
+    onScheduleSync:          () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -62,8 +59,6 @@ fun HomeScreen(
         viewModel.loadSavedCity()
     }
 
-    val hasUsageStats by viewModel.hasUsageStats.collectAsState()
-    val hasOverlay by viewModel.hasOverlay.collectAsState()
     val prayerUiState by viewModel.prayerUiState.collectAsState()
     val cityInput by viewModel.cityInput.collectAsState()
 
@@ -190,6 +185,34 @@ fun HomeScreen(
                 Text("✨  99 Names of Allah", color = Color(0xFFFCD34D), fontWeight = FontWeight.SemiBold)
             }
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Quran Reader button
+            Button(
+                onClick = onNavigateToQuran,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1B4332)
+                )
+            ) {
+                Text("📗  Read Quran", color = Color(0xFFFCD34D), fontWeight = FontWeight.SemiBold)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Namaz Guide button
+            Button(
+                onClick = onNavigateToNamazGuide,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF064E3B)
+                )
+            ) {
+                Text("🕌  Learn Namaz (Hanafi)", color = Color(0xFFFCD34D), fontWeight = FontWeight.SemiBold)
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // ── 2. Prayer schedule card ─────────────────────────────────────
@@ -218,71 +241,6 @@ fun HomeScreen(
                 }
                 is HomeUiState.PermissionRequired -> { /* not used with city-based approach */ }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── 3. Special permissions status ───────────────────────────────
-            Text("Required System Access", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(12.dp))
-
-            PermissionItem(
-                name = "Usage Access",
-                description = "Detects which app is in foreground",
-                isGranted = hasUsageStats,
-                onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            PermissionItem(
-                name = "Display Over Other Apps",
-                description = "Draws the prayer lock screen overlay",
-                isGranted = hasOverlay,
-                onClick = {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:${context.packageName}")
-                    )
-                    context.startActivity(intent)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── 4. Developer testing ─────────────────────────────────────────
-            Text("Testing Tools", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = {
-                    val intent = Intent(context, AppLockForegroundService::class.java).apply {
-                        putExtra(AppLockForegroundService.EXTRA_PRAYER_NAME, PrayerName.FAJR.name)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        context.startForegroundService(intent)
-                    } else {
-                        context.startService(intent)
-                    }
-                },
-                enabled = hasUsageStats && hasOverlay,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("TEST: Trigger Fajr Lock Now")
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Go to home screen and open Instagram after triggering lock to test the overlay.",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
@@ -439,37 +397,6 @@ fun PrayerRow(prayer: Prayer, isNext: Boolean, now: LocalTime) {
     }
 }
 
-@Composable
-fun PermissionItem(name: String, description: String, isGranted: Boolean, onClick: () -> Unit) {
-    Surface(
-        color = if (isGranted) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(12.dp),
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(name, fontWeight = FontWeight.SemiBold)
-                Text(description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                if (isGranted) "✓" else "SETUP",
-                fontWeight = FontWeight.Bold,
-                color = if (isGranted) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error
-            )
-        }
-    }
-}
 
 @Composable
 fun ErrorCard(message: String, onRetry: () -> Unit) {

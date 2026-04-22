@@ -2,6 +2,16 @@ R_DEF: Internal format may change without notice
 local
 drawable ic_launcher_background
 drawable ic_launcher_foreground
+drawable namaz_step_10_salaam
+drawable namaz_step_1_takbeer
+drawable namaz_step_2_qiyam
+drawable namaz_step_3_ruku
+drawable namaz_step_4_qawma
+drawable namaz_step_5_sajdah
+drawable namaz_step_6_jalsa
+drawable namaz_step_7_sajdah2
+drawable namaz_step_8_qadah
+drawable namaz_step_9_darood
 mipmap ic_launcher
 mipmap ic_launcher_round
 string app_name

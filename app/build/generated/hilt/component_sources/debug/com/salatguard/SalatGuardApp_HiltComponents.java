@@ -8,7 +8,9 @@ import com.salatguard.ui.MainActivity_GeneratedInjector;
 import com.salatguard.ui.OverlayEntryPoint;
 import com.salatguard.ui.home.HomeViewModel_HiltModules;
 import com.salatguard.ui.manualtimes.ManualTimesViewModel_HiltModules;
+import com.salatguard.ui.namaz.NamazViewModel_HiltModules;
 import com.salatguard.ui.onboarding.OnboardingViewModel_HiltModules;
+import com.salatguard.ui.quran.QuranViewModel_HiltModules;
 import com.salatguard.ui.settings.SettingsViewModel_HiltModules;
 import com.salatguard.work.DailySchedulerWorker_HiltModule;
 import com.salatguard.work.PrayerTriggerWorker_HiltModule;
@@ -173,7 +175,9 @@ public final class SalatGuardApp_HiltComponents {
           HiltWrapper_SavedStateHandleModule.class,
           HomeViewModel_HiltModules.KeyModule.class,
           ManualTimesViewModel_HiltModules.KeyModule.class,
+          NamazViewModel_HiltModules.KeyModule.class,
           OnboardingViewModel_HiltModules.KeyModule.class,
+          QuranViewModel_HiltModules.KeyModule.class,
           ActivityCBuilderModule.class,
           ViewModelCBuilderModule.class,
           SettingsViewModel_HiltModules.KeyModule.class
@@ -215,7 +219,9 @@ public final class SalatGuardApp_HiltComponents {
           HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
           HomeViewModel_HiltModules.BindsModule.class,
           ManualTimesViewModel_HiltModules.BindsModule.class,
+          NamazViewModel_HiltModules.BindsModule.class,
           OnboardingViewModel_HiltModules.BindsModule.class,
+          QuranViewModel_HiltModules.BindsModule.class,
           SettingsViewModel_HiltModules.BindsModule.class
       }
   )

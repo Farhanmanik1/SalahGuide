@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.salatguard.app-mergeDebugResources-77:/values-v23/values-v23.xml",
+            "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-v23/values-v23.xml",
             "map": [
                 {
                     "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\e2949fe849c915fbe00eee44bce08c3d\\transformed\\work-runtime-2.9.0\\res\\values-v23\\values-v23.xml",

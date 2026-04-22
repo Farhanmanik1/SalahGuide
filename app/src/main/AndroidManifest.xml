@@ -9,19 +9,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- ================================================================= -->
-    <!--  LOCATION — used to fetch prayer times from Aladhan API            -->
+    <!--  LOCATION — used to fetch prayer times from IslamicAPI            -->
     <!--  ACCESS_COARSE_LOCATION is sufficient; FINE used for higher accuracy -->
     <!-- ================================================================= -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
-    <!-- ================================================================= -->
-    <!--  CAMERA — live capture for prayer mat verification                 -->
-    <!-- ================================================================= -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature
-        android:name="android.hardware.camera"
-        android:required="true" />
 
     <!-- ================================================================= -->
     <!--  PACKAGE_USAGE_STATS — detect foreground app to trigger locking    -->

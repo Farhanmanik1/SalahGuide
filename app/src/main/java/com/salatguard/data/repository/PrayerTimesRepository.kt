@@ -6,7 +6,7 @@ import android.util.Log
 import androidx.annotation.RequiresPermission
 import com.salatguard.data.local.PrayerDao
 import com.salatguard.data.local.entity.PrayerScheduleEntity
-import com.salatguard.data.remote.AladhanApiService
+import com.salatguard.data.remote.IslamicApiService
 import com.salatguard.domain.model.PrayerSchedule
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -20,18 +20,15 @@ import javax.inject.Singleton
  *
  * Implements a cache-first strategy:
  *  1. Check Room DB for today's cached schedule.
- *  2. If found → return immediately (no network call).
- *  3. If missing → fetch from Aladhan API using current GPS coordinates.
+ *  2. If found and location hasn't drifted → return immediately (no network).
+ *  3. If missing or drifted → fetch from IslamicAPI using GPS coordinates.
  *  4. Persist API response to Room.
- *  5. Clean up old entries (> 7 days) to keep DB lean.
- *
- * This means after the first successful fetch, the app works completely offline
- * for the rest of the day — crucial for a reliable prayer time service.
+ *  5. Clean up entries older than 7 days to keep the DB lean.
  */
 @Singleton
 class PrayerTimesRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val apiService: AladhanApiService,
+    private val apiService: IslamicApiService,
     private val prayerDao: PrayerDao,
     private val locationRepository: LocationRepository,
     private val userPrefsRepository: UserPreferencesRepository
@@ -41,12 +38,6 @@ class PrayerTimesRepository @Inject constructor(
         val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
     }
 
-    /**
-     * Returns today's [PrayerSchedule].
-     *
-     * Requires location permission — call this only from contexts where
-     * the user has already granted [ACCESS_FINE_LOCATION] or [ACCESS_COARSE_LOCATION].
-     */
     @RequiresPermission(anyOf = [
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION
@@ -58,27 +49,25 @@ class PrayerTimesRepository @Inject constructor(
         if (!forceRefresh) {
             val cached = prayerDao.getByDate(todayStr)
             if (cached != null) {
-                // Check if current location significantly differs from cached location
                 val currentLoc = try {
-                    locationRepository.getCurrentLocation() ?: locationRepository.getLastKnownCoordinates().let { (lat, lng) ->
-                        android.location.Location("cmp").apply { latitude = lat; longitude = lng }
-                    }
+                    locationRepository.getCurrentLocation()
+                        ?: locationRepository.getLastKnownCoordinates().let { (lat, lng) ->
+                            android.location.Location("cmp").apply { latitude = lat; longitude = lng }
+                        }
                 } catch (e: Exception) { null }
 
-                val isLocationSame = currentLoc != null && 
-                    Math.abs(currentLoc.latitude - cached.latitude) < 0.1 && 
+                val locationSame = currentLoc != null &&
+                    Math.abs(currentLoc.latitude  - cached.latitude)  < 0.1 &&
                     Math.abs(currentLoc.longitude - cached.longitude) < 0.1
 
-                if (isLocationSame) {
-                    Log.d(TAG, "Cache hit for $todayStr (Location match)")
+                if (locationSame) {
+                    Log.d(TAG, "Cache hit for $todayStr")
                     return Result.success(cached.toDomainModel())
-                } else {
-                    Log.d(TAG, "Location drift detected or fresh fetch needed, ignoring cache.")
                 }
+                Log.d(TAG, "Location drift — re-fetching")
             }
         }
 
-        // 2. Network fetch
         return fetchAndCache(todayStr)
     }
 
@@ -88,49 +77,43 @@ class PrayerTimesRepository @Inject constructor(
     ])
     private suspend fun fetchAndCache(dateStr: String): Result<PrayerSchedule> {
         return try {
-            // Get location
             val location = locationRepository.getCurrentLocation()
                 ?: run {
                     val (lat, lng) = locationRepository.getLastKnownCoordinates()
                     android.location.Location("fallback").apply {
-                        latitude = lat
-                        longitude = lng
+                        latitude = lat; longitude = lng
                     }
                 }
 
             val methodId = userPrefsRepository.calcMethodId.first()
             val schoolId = userPrefsRepository.asrSchool.first()
-            val timestamp = System.currentTimeMillis() / 1000
 
-            Log.d(TAG, "Fetching from Aladhan: lat=${location.latitude}, lng=${location.longitude}, method=$methodId")
+            Log.d(TAG, "Fetching from IslamicAPI: lat=${location.latitude}, lon=${location.longitude}, method=$methodId")
 
-            val response = apiService.getTimingsByCoordinates(
-                timestamp = timestamp,
-                latitude = location.latitude,
+            val response = apiService.getPrayerTimes(
+                latitude  = location.latitude,
                 longitude = location.longitude,
-                method = methodId,
-                school = schoolId
+                method    = methodId,
+                school    = schoolId
             )
 
-            // Map to entity and cache
+            val times = response.data.times
             val entity = PrayerScheduleEntity(
-                dateStr = dateStr,
-                fajr = response.data.timings.fajr,
-                dhuhr = response.data.timings.dhuhr,
-                asr = response.data.timings.asr,
-                maghrib = response.data.timings.maghrib,
-                isha = response.data.timings.isha,
-                timezone = response.data.meta.timezone,
-                latitude = location.latitude,
+                dateStr   = dateStr,
+                fajr      = times.fajr,
+                dhuhr     = times.dhuhr,
+                asr       = times.asr,
+                maghrib   = times.maghrib,
+                isha      = times.isha,
+                timezone  = response.data.timezone.name,
+                latitude  = location.latitude,
                 longitude = location.longitude,
                 calcMethod = methodId
             )
             prayerDao.insert(entity)
-
-            // Prune entries older than 7 days
             pruneOldEntries()
 
-            Log.d(TAG, "Fetched and cached schedule for $dateStr")
+            Log.d(TAG, "IslamicAPI: cached schedule for $dateStr — Fajr=${times.fajr}, Dhuhr=${times.dhuhr}")
             Result.success(entity.toDomainModel())
 
         } catch (e: Exception) {
@@ -140,58 +123,7 @@ class PrayerTimesRepository @Inject constructor(
     }
 
     private suspend fun pruneOldEntries() {
-        // Keep last 7 days; anything older is wasted space
         val cutoff = LocalDate.now().minusDays(7).format(DATE_FORMATTER)
         prayerDao.deleteOlderThan(cutoff)
-    }
-
-    /**
-     * Fetches today's schedule by city/country name.
-     * Always hits the network (city searches bypass the coordinate-based cache).
-     */
-    suspend fun getTodayScheduleByCity(
-        city: String,
-        country: String
-    ): Result<PrayerSchedule> {
-        val todayStr = LocalDate.now().format(DATE_FORMATTER)
-        return try {
-            val methodId = userPrefsRepository.calcMethodId.first()
-            val schoolId = userPrefsRepository.asrSchool.first()
-            val timestamp = System.currentTimeMillis() / 1000
-
-            Log.d(TAG, "Fetching by city: $city, $country (method=$methodId)")
-
-            val response = apiService.getTimingsByCity(
-                timestamp = timestamp,
-                city = city,
-                country = country,
-                method = methodId,
-                school = schoolId
-            )
-
-            val entity = PrayerScheduleEntity(
-                dateStr = todayStr,
-                fajr = response.data.timings.fajr,
-                dhuhr = response.data.timings.dhuhr,
-                asr = response.data.timings.asr,
-                maghrib = response.data.timings.maghrib,
-                isha = response.data.timings.isha,
-                timezone = response.data.meta.timezone,
-                latitude = response.data.meta.latitude,
-                longitude = response.data.meta.longitude,
-                calcMethod = methodId
-            )
-
-            // Overwrite any existing cached entry for today with city-accurate data
-            prayerDao.insert(entity)
-            pruneOldEntries()
-
-            Log.d(TAG, "City fetch success for $city")
-            Result.success(entity.toDomainModel())
-
-        } catch (e: Exception) {
-            Log.e(TAG, "City fetch failed: ${e.message}")
-            Result.failure(e)
-        }
     }
 }

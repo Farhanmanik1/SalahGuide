@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.salatguard.app-mergeDebugResources-77:/values-v29/values-v29.xml",
+            "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-v29/values-v29.xml",
             "map": [
                 {
                     "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\6a6b5663219ec9dfbaff36474f6545cf\\transformed\\jetified-core-splashscreen-1.0.1\\res\\values-v29\\values-v29.xml",

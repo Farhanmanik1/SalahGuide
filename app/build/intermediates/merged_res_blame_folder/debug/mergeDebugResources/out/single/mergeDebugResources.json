@@ -1,26 +1,66 @@
 [
     {
-        "merged": "com.salatguard.app-debug-79:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
-        "source": "com.salatguard.app-main-81:/mipmap-anydpi-v26/ic_launcher_round.xml"
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_10_salaam.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_10_salaam.png"
     },
     {
-        "merged": "com.salatguard.app-debug-79:/xml_data_extraction_rules.xml.flat",
-        "source": "com.salatguard.app-main-81:/xml/data_extraction_rules.xml"
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\drawable_ic_launcher_background.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\drawable\\ic_launcher_background.xml"
     },
     {
-        "merged": "com.salatguard.app-debug-79:/drawable_ic_launcher_foreground.xml.flat",
-        "source": "com.salatguard.app-main-81:/drawable/ic_launcher_foreground.xml"
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\xml_data_extraction_rules.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\xml\\data_extraction_rules.xml"
     },
     {
-        "merged": "com.salatguard.app-debug-79:/xml_backup_rules.xml.flat",
-        "source": "com.salatguard.app-main-81:/xml/backup_rules.xml"
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_1_takbeer.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_1_takbeer.png"
     },
     {
-        "merged": "com.salatguard.app-debug-79:/drawable_ic_launcher_background.xml.flat",
-        "source": "com.salatguard.app-main-81:/drawable/ic_launcher_background.xml"
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_9_darood.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_9_darood.png"
     },
     {
-        "merged": "com.salatguard.app-debug-79:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.salatguard.app-main-81:/mipmap-anydpi-v26/ic_launcher.xml"
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_8_qadah.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_8_qadah.png"
+    },
+    {
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_4_qawma.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_4_qawma.png"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_2_qiyam.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_2_qiyam.png"
+    },
+    {
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\drawable_ic_launcher_foreground.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\drawable\\ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_5_sajdah.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_5_sajdah.png"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_6_jalsa.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_6_jalsa.png"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_7_sajdah2.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_7_sajdah2.png"
+    },
+    {
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\xml_backup_rules.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\xml\\backup_rules.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-74:/drawable_namaz_step_3_ruku.png.flat",
+        "source": "com.salatguard.app-main-76:/drawable/namaz_step_3_ruku.png"
+    },
+    {
+        "merged": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-debug-74:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\FarhanManik\\.gradle\\daemon\\8.7\\com.salatguard.app-main-76:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
     }
 ]

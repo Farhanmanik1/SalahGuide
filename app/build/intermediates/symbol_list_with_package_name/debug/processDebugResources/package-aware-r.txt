@@ -195,7 +195,6 @@ attr iconifiedByDefault
 attr imageAspectRatio
 attr imageAspectRatioAdjust
 attr imageButtonStyle
-attr implementationMode
 attr indeterminateProgressStyle
 attr initialActivityCount
 attr isLightTheme
@@ -263,7 +262,6 @@ attr ratingBarStyleIndicator
 attr ratingBarStyleSmall
 attr restoreState
 attr route
-attr scaleType
 attr scopeUris
 attr searchHintIcon
 attr searchIcon
@@ -709,6 +707,16 @@ drawable ic_call_decline_low
 drawable ic_launcher_background
 drawable ic_launcher_foreground
 drawable icon_background
+drawable namaz_step_10_salaam
+drawable namaz_step_1_takbeer
+drawable namaz_step_2_qiyam
+drawable namaz_step_3_ruku
+drawable namaz_step_4_qawma
+drawable namaz_step_5_sajdah
+drawable namaz_step_6_jalsa
+drawable namaz_step_7_sajdah2
+drawable namaz_step_8_qadah
+drawable namaz_step_9_darood
 drawable notification_action_background
 drawable notification_bg
 drawable notification_bg_low
@@ -800,7 +808,6 @@ id checkbox
 id checked
 id chronometer
 id collapseActionView
-id compatible
 id compose_view_saveable_id_tag
 id consume_window_insets_tag
 id content
@@ -817,12 +824,6 @@ id edit_text_id
 id end
 id expand_activities_button
 id expanded_menu
-id fillCenter
-id fillEnd
-id fillStart
-id fitCenter
-id fitEnd
-id fitStart
 id forever
 id fragment_container_view_tag
 id group_divider
@@ -857,7 +858,6 @@ id notification_main_column_container
 id off
 id on
 id parentPanel
-id performance
 id pooling_container_listener_holder_tag
 id progress_circular
 id progress_horizontal
@@ -1538,7 +1538,6 @@ styleable NavInclude graph
 styleable Navigator android_label android_id route
 styleable PopupWindow android_popupBackground android_popupAnimationStyle overlapAnchor
 styleable PopupWindowBackgroundState state_above_anchor
-styleable PreviewView implementationMode scaleType
 styleable RecycleListView paddingBottomNoButtons paddingTopNoTitle
 styleable SearchView android_focusable android_maxWidth android_inputType android_imeOptions closeIcon commitIcon defaultQueryHint goIcon iconifiedByDefault layout queryBackground queryHint searchHintIcon searchIcon submitBackground suggestionRowLayout voiceIcon
 styleable SignInButton buttonSize colorScheme scopeUris
