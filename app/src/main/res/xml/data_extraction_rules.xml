@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    data_extraction_rules.xml
+    Controls what data is included/excluded for cloud backup (API 31+)
+    and device-to-device transfer.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="salatguard_db" />
+        <exclude domain="sharedpref" path="salatguard_prefs.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="salatguard_db" />
+    </device-transfer>
+</data-extraction-rules>

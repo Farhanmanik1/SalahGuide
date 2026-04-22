@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    backup_rules.xml
+    Exclusions for Android Auto Backup (API 31+).
+    We exclude Room database and DataStore prefs since they contain
+    device-specific cached prayer times that should not be restored cross-device.
+-->
+<full-backup-content>
+    <exclude domain="database" path="salatguard_db" />
+    <exclude domain="sharedpref" path="salatguard_prefs.preferences_pb" />
+</full-backup-content>

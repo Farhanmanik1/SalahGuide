@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crescent moon + star — universal Islamic symbol for the launcher icon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crescent moon path -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20
+            C38.54,20 26,32.54 26,48
+            C26,63.46 38.54,76 54,76
+            C44,76 36,67 36,48
+            C36,29 44,20 54,20Z" />
+    <!-- Star -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,30 L70,36 L76,36 L71,40 L73,46 L68,42 L63,46 L65,40 L60,36 L66,36Z" />
+</vector>

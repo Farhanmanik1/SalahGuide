@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SalatGuard</string>
+    <string name="notification_channel_name">Prayer Lock Active</string>
+    <string name="notification_channel_desc">Shows when SalatGuard is actively monitoring prayer times</string>
+    <string name="notification_title">Prayer time is active</string>
+    <string name="notification_text">SalatGuard is protecting your focus</string>
+    <string name="permission_usage_stats_rationale">SalatGuard needs access to app usage data to detect when you open distracting apps during prayer time. Please grant \"Usage Access\" on the next screen.</string>
+    <string name="permission_overlay_rationale">SalatGuard needs permission to draw over other apps in order to display the prayer lock screen. Please grant \"Display Over Other Apps\" on the next screen.</string>
+    <string name="permission_camera_rationale">SalatGuard needs camera access so you can verify your prayer mat to unlock your phone.</string>
+    <string name="permission_location_rationale">SalatGuard uses your location to automatically calculate accurate prayer times for your city.</string>
+    <string name="permission_notification_rationale">SalatGuard needs to show a notification while actively protecting your focus during prayer time.</string>
+</resources>

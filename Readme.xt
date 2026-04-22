@@ -1,0 +1,45 @@
+Role
+Act as an expert Android engineer specializing in modern Android development (Kotlin, Jetpack Compose, MVVM architecture) and on-device Machine Learning.
+
+Project Overview
+I am building an Islamic digital wellbeing Android app that locks distracting applications (like social media) during the 5 daily prayer times (Azan). To unlock the device's distracting apps, the user must use the camera to take a live photo of a physical prayer mat (sajadah). An on-device TFLite model will verify the mat, and a dynamic timer (based on the current prayer's required length) will keep the apps locked until the prayer focus period is complete.
+
+Tech Stack & Strict Constraints
+UI/UX: Jetpack Compose, Material Design 3.
+
+Language: Kotlin.
+
+Architecture: MVVM, Coroutines, Flow, and Hilt/Dagger for Dependency Injection.
+
+Background Tasks: Use WorkManager (specifically enqueueUniquePeriodicWork) for all daily scheduling. Do NOT use AlarmManager, as it is unreliable under modern Android Doze mode constraints.
+
+App Locking Mechanism: STRICT RULE: Do NOT use AccessibilityService. It violates current Google Play policies and Android 17 Advanced Protection Mode. You MUST use UsageStatsManager (to detect the foreground package) combined with SYSTEM_ALERT_WINDOW (to draw a full-screen lock overlay over the distracting apps).
+
+Camera & ML: Use the CameraX API. The camera must force live capture; do NOT allow the user to select an image from the gallery. Pass the image buffer directly to the ML model without saving it to local storage. Integrate a TensorFlow Lite (TFLite) object detection model for verifying the prayer mat.
+
+Prayer Times API: Use the Aladhan API (e.g., https://api.aladhan.com/v1/timingsByCity) via Retrofit to fetch daily prayer schedules.
+
+Core Features & State Machine Logic
+Scheduling Engine: Fetch daily prayer times via the Aladhan API and schedule specific background triggers for Fajr, Zuhr, Asr, Maghrib, and Isha using WorkManager.
+
+Lock Initiation: At Azan time, start a Persistent Foreground Service that polls UsageStatsManager. If a restricted app (e.g., Instagram, TikTok) is opened, launch the SYSTEM_ALERT_WINDOW overlay over it.
+
+Verification UI: The lock screen overlay must inform the user of the active prayer, block the app underneath, and display a live CameraX preview window asking them to verify their prayer mat.
+
+ML Inference: When the user captures a photo, run it through the TFLite model. If the confidence score for "prayer mat" is > 85%, proceed. Include basic logic placeholders for Presentation Attack Detection (e.g., checking for screen Moiré patterns to prevent spoofing).
+
+Dynamic Timer: Upon successful verification, calculate a countdown based on the current prayer (e.g., Fajr = 10 mins, Zuhr = 15 mins). Display this countdown prominently on the overlay.
+
+Release: When the timer hits 0, dismiss the overlay, stop the foreground service, and return the device to normal operation until the next Azan.
+
+Emergency Bypass: Implement a hardcoded whitelist (e.g., phone dialer, emergency services, maps) that are never locked, and include a highly restricted passcode emergency bypass button on the overlay.
+
+Execution Instructions
+To ensure high-quality code generation, do not write the entire application at once. We will build this step-by-step:
+
+Step 1: Generate the complete project directory structure and the build.gradle.kts files with all necessary modern dependencies (Compose, CameraX, WorkManager, TFLite, Retrofit, Hilt).
+Step 2: Write the Data Layer (Retrofit client for Aladhan API) and the WorkManager scheduling classes that calculate and set the exact Azan triggers.
+Step 3: Write the core App-Blocking Engine: the Persistent Foreground Service, the UsageStatsManager polling logic, and the SYSTEM_ALERT_WINDOW initialization.
+Step 4: Implement the Jetpack Compose UI for the lock screen overlay, integrating the CameraX live feed and the TFLite inference callbacks.
+
+Please acknowledge these instructions, confirm you understand the strict constraints regarding AccessibilityService, and provide Step 1 to begin.

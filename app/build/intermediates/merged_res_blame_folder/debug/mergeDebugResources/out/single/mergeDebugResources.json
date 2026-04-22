@@ -1,0 +1,26 @@
+[
+    {
+        "merged": "com.salatguard.app-debug-79:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.salatguard.app-main-81:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-79:/xml_data_extraction_rules.xml.flat",
+        "source": "com.salatguard.app-main-81:/xml/data_extraction_rules.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-79:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.salatguard.app-main-81:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-79:/xml_backup_rules.xml.flat",
+        "source": "com.salatguard.app-main-81:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-79:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.salatguard.app-main-81:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.salatguard.app-debug-79:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.salatguard.app-main-81:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]
