@@ -1,0 +1,502 @@
+package com.example.salatguard_flutter
+
+import android.app.*
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.app.NotificationCompat
+import java.util.*
+
+/**
+ * Two-state service:
+ *   MONITORING  → checks every second if a restricted app is open during prayer time
+ *   LOCKED      → overlay is on screen; ONLY removed when timer expires or oath taken
+ *
+ * Key fix: once LOCKED, we stop checking the foreground app entirely.
+ * This prevents the overlay from removing itself because UsageStats
+ * reports SalatGuard as the foreground app while our overlay is visible.
+ */
+class AppLockService : Service() {
+
+    // ── State ──────────────────────────────────────────────────────────────
+    private enum class State { MONITORING, LOCKED }
+    private var state = State.MONITORING
+
+    private var timer: Timer? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Window
+    private var windowManager: WindowManager? = null
+    private var overlayRoot: LinearLayout? = null
+    private var countdownTv: TextView? = null
+
+    // Prayer data
+    private var prayerTimes = mutableMapOf<String, String>()   // "Fajr" -> "05:30"
+    private var prayerWindowEndMs: Long = 0
+    private var activePrayerName: String = "Prayer"
+
+    // ── Restricted apps ───────────────────────────────────────────────────
+    private val restrictedApps = setOf(
+        "com.instagram.android",
+        "com.zhiliaoapp.musically",   // TikTok
+        "com.ss.android.ugc.trill",   // TikTok alt
+        "com.twitter.android",
+        "com.facebook.katana",
+        "com.snapchat.android",
+        "com.reddit.frontpage",
+        "com.google.android.youtube"
+    )
+
+    companion object {
+        const val CHANNEL_ID = "SalatGuardLock"
+        const val ACTION_START = "ACTION_START"
+        const val ACTION_STOP  = "ACTION_STOP"
+        const val NOTIF_ID = 1001
+        const val LOCK_DURATION_MS = 15 * 60 * 1000L   // 15 minutes
+    }
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // startForeground MUST be called on every onStartCommand
+        startForeground(NOTIF_ID, buildNotification())
+        when (intent?.action) {
+            ACTION_START -> { parseTimes(intent); startMonitoring() }
+            ACTION_STOP  -> shutdownService()
+            else         -> startMonitoring()   // restarted by system
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        timer?.cancel()
+        mainHandler.post { destroyOverlay() }
+    }
+
+    // ── Timer / State Machine ─────────────────────────────────────────────
+    private fun startMonitoring() {
+        if (timer != null) return
+        state = State.MONITORING
+        timer = Timer("SalatGuardTimer", true)
+        timer?.scheduleAtFixedRate(object : TimerTask() {
+            override fun run() { tick() }
+        }, 0L, 1000L)
+        Log.d("SalatGuard", "Monitoring started")
+    }
+
+    private fun tick() {
+        when (state) {
+            State.MONITORING -> {
+                val prayer = getCurrentActivePrayer() ?: return
+                val app    = getTopApp()             ?: return
+                if (app in restrictedApps) {
+                    Log.d("SalatGuard", "LOCK triggered: prayer=$prayer app=$app")
+                    activePrayerName = prayer
+                    state = State.LOCKED
+                    mainHandler.post { showLockOverlay() }
+                }
+            }
+            State.LOCKED -> {
+                val remaining = prayerWindowEndMs - System.currentTimeMillis()
+                if (remaining <= 0) {
+                    // Prayer window over — auto-unlock
+                    Log.d("SalatGuard", "Timer expired, unlocking")
+                    state = State.MONITORING
+                    mainHandler.post { destroyOverlay() }
+                } else {
+                    // Update the countdown every tick
+                    mainHandler.post { refreshCountdown(remaining) }
+                }
+            }
+        }
+    }
+
+    /** Called by the "oath confirmed" button — unlocks immediately */
+    private fun emergencyUnlock() {
+        Log.d("SalatGuard", "Emergency unlock via oath")
+        state = State.MONITORING
+        mainHandler.post { destroyOverlay() }
+    }
+
+    private fun shutdownService() {
+        timer?.cancel(); timer = null
+        mainHandler.post { destroyOverlay() }
+        stopForeground(true); stopSelf()
+    }
+
+    // ── Prayer time helpers ───────────────────────────────────────────────
+    private fun parseTimes(intent: Intent) {
+        listOf("fajr" to "Fajr", "dhuhr" to "Dhuhr", "asr" to "Asr",
+               "maghrib" to "Maghrib", "isha" to "Isha").forEach { (key, name) ->
+            intent.getStringExtra(key)?.let { prayerTimes[name] = it }
+        }
+        Log.d("SalatGuard", "Times loaded: $prayerTimes")
+    }
+
+    private fun getCurrentActivePrayer(): String? {
+        if (prayerTimes.isEmpty()) return null
+        val now = System.currentTimeMillis()
+        for ((name, time) in prayerTimes) {
+            val parts = time.split(":"); if (parts.size != 2) continue
+            val h = parts[0].toIntOrNull() ?: continue
+            val m = parts[1].toIntOrNull() ?: continue
+            val startMs = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val endMs = startMs + LOCK_DURATION_MS
+            if (now in startMs..endMs) {
+                prayerWindowEndMs = endMs
+                return name
+            }
+        }
+        return null
+    }
+
+    // ── Foreground app detection ──────────────────────────────────────────
+    private fun getTopApp(): String? = try {
+        val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val events = usm.queryEvents(now - 10_000, now)
+        var topApp: String? = null
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                topApp = event.packageName
+            }
+        }
+        topApp
+    } catch (e: Exception) { null }
+
+    // ── Overlay creation ──────────────────────────────────────────────────
+    private fun showLockOverlay() {
+        if (overlayRoot != null) return     // already showing
+        try {
+            val winType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else
+                @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
+
+            // No FLAG_NOT_FOCUSABLE — we need touch/click events for buttons
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                winType,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                PixelFormat.OPAQUE
+            )
+
+            val root = buildMainLockView()
+            windowManager?.addView(root, params)
+            overlayRoot = root
+            Log.d("SalatGuard", "Overlay added to WindowManager ✓")
+        } catch (e: Exception) {
+            Log.e("SalatGuard", "Failed to add overlay", e)
+            state = State.MONITORING   // reset on failure
+        }
+    }
+
+    private fun destroyOverlay() {
+        try {
+            overlayRoot?.let { windowManager?.removeView(it) }
+        } catch (_: Exception) {}
+        overlayRoot = null
+        countdownTv = null
+    }
+
+    // ── Views ─────────────────────────────────────────────────────────────
+    private fun buildMainLockView(): LinearLayout {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#FF0D2314"))
+        }
+
+        val center = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        center.addView(label("\uD83D\uDD4C", 68f, Color.WHITE))
+        center.addView(label("Time for $activePrayerName", 26f, Color.WHITE, bold = true)
+            .pad(0, 24, 0, 0))
+        center.addView(label("\u0627\u0644\u0635\u064E\u0651\u0644\u0627\u0629\u064F \u062E\u064E\u064A\u0652\u0631\u064C \u0645\u0650\u0646\u064E \u0627\u0644\u0646\u064E\u0651\u0648\u0652\u0645\u0650", 16f, gold())
+            .pad(0, 10, 0, 0))
+        center.addView(label("Put your phone down and pray.\nMay Allah accept your salah.",
+            14f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
+        center.addView(label("Unlocks in", 12f, Color.parseColor("#77FFFFFF"))
+            .pad(0, 36, 0, 4))
+        val cd = label("15:00", 52f, gold(), mono = true)
+        countdownTv = cd
+        refreshCountdown((prayerWindowEndMs - System.currentTimeMillis()).coerceAtLeast(0))
+        center.addView(cd)
+        outer.addView(center)
+
+        addBottomButtons(outer)
+        return outer
+    }
+
+    private fun swapToOathView(root: LinearLayout) {
+        root.removeAllViews()
+        root.setBackgroundColor(Color.parseColor("#FF180000"))
+        root.gravity = Gravity.CENTER
+
+        root.addView(label("⚠️ Emergency Override", 20f,
+            Color.parseColor("#FFFF4444"), bold = true).pad(32, 60, 32, 0))
+
+        root.addView(label(
+            "Read the following oath before Allah (SWT).\nOnly proceed for a REAL emergency.",
+            13f, Color.parseColor("#CCFFFFFF")).pad(32, 16, 32, 0))
+
+        // Oath box
+        val box = vBox(Color.parseColor("#FF2A0000"), Gravity.CENTER)
+            .marginPad(32, 20, 32, 0, 28, 24, 28, 24)
+        box.addView(label("وَاللَّهِ الْعَظِيمِ", 20f, gold(), bold = true))
+        box.addView(label(
+            "\"I swear by Allah the Most High that this is\n" +
+            "a genuine emergency. I am not using this oath\n" +
+            "to escape my prayer out of desire or laziness.\n" +
+            "Allah witnesses my heart and I will be judged.\"",
+            13f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
+        root.addView(box)
+
+        root.addView(label("A false oath (يمين غموس) is a major sin (كبيرة).",
+            11f, Color.parseColor("#88FFFFFF")).pad(32, 12, 32, 4))
+
+        // Confirm — red
+        val confirmBtn = chip("أُقسم بالله  —  I swear. Allow emergency access",
+            Color.parseColor("#FFCC0000"), Color.WHITE)
+        confirmBtn.setOnClickListener { emergencyUnlock() }
+        root.addView(confirmBtn.marginPad(32, 20, 32, 0, 36, 36, 36, 36))
+
+        // Cancel — clearly grey with white text
+        val cancelBtn = chip("✕  No, take me back to the lock screen",
+            Color.parseColor("#FF3A3A3A"), Color.WHITE)
+        cancelBtn.setOnClickListener {
+            root.removeAllViews()
+            root.setBackgroundColor(Color.parseColor("#FF0D2314"))
+            root.gravity = Gravity.CENTER
+            buildMainLockContent(root)
+        }
+        root.addView(cancelBtn.marginPad(32, 12, 32, 40, 36, 36, 36, 36))
+    }
+
+    /** Used when returning from the oath/prayer screen — rebuilds the full lock layout inside root */
+    private fun buildMainLockContent(root: LinearLayout) {
+        root.orientation = LinearLayout.VERTICAL
+        root.gravity = Gravity.TOP
+        root.setBackgroundColor(Color.parseColor("#FF0D2314"))
+
+        // Centered content area (weighted)
+        val center = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        center.addView(label("\uD83D\uDD4C", 68f, Color.WHITE))
+        center.addView(label("Time for $activePrayerName", 26f, Color.WHITE, bold = true).pad(0, 24, 0, 0))
+        center.addView(label("\u0627\u0644\u0635\u064E\u0651\u0644\u0627\u0629\u064F \u062E\u064E\u064A\u0652\u0631\u064C \u0645\u0650\u0646\u064E \u0627\u0644\u0646\u064E\u0651\u0648\u0652\u0645\u0650", 16f, gold()).pad(0, 10, 0, 0))
+        center.addView(label("Put your phone down and pray.\nMay Allah accept your salah.",
+            14f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
+        center.addView(label("Unlocks in", 12f, Color.parseColor("#77FFFFFF")).pad(0, 36, 0, 4))
+        val cd = label("15:00", 52f, gold(), mono = true)
+        countdownTv = cd
+        refreshCountdown((prayerWindowEndMs - System.currentTimeMillis()).coerceAtLeast(0))
+        center.addView(cd)
+        root.addView(center)
+
+        // Bottom buttons row
+        addBottomButtons(root)
+    }
+
+    /** Adds the two bottom action buttons (prayer confirmed + emergency) to a container */
+    private fun addBottomButtons(container: LinearLayout) {
+        // Green: I prayed Namaz
+        val prayerBtn = chip(
+            "\uD83C\uDF19  I prayed Namaz \u2713",
+            Color.parseColor("#FF1B6B3A"),   // dark green
+            Color.WHITE
+        ).also {
+            it.textSize = 14f
+            it.isClickable = true; it.isFocusable = true
+            it.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { lp -> lp.setMargins(40, 0, 40, 12) }
+            it.setPadding(0, 34, 0, 34)
+            it.setOnClickListener { _ ->
+                val root = overlayRoot ?: return@setOnClickListener
+                swapToPrayerOathView(root)
+            }
+        }
+        container.addView(prayerBtn)
+
+        // Gold: Emergency Access
+        val emergencyBtn = chip(
+            "\u26A0\uFE0F  Emergency Access",
+            Color.parseColor("#FFD4AF37"),   // gold
+            Color.parseColor("#FF1A1A1A")
+        ).also {
+            it.textSize = 14f
+            it.isClickable = true; it.isFocusable = true
+            it.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { lp -> lp.setMargins(40, 0, 40, 60) }
+            it.setPadding(0, 34, 0, 34)
+            it.setOnClickListener { _ ->
+                val root = overlayRoot ?: return@setOnClickListener
+                swapToOathView(root)
+            }
+        }
+        container.addView(emergencyBtn)
+    }
+
+    private fun refreshCountdown(remainingMs: Long) {
+        val mins = (remainingMs / 60000).toInt()
+        val secs = ((remainingMs % 60000) / 1000).toInt()
+        countdownTv?.text = "%02d:%02d".format(mins, secs)
+    }
+
+    private fun swapToPrayerOathView(root: LinearLayout) {
+        root.removeAllViews()
+        root.gravity = Gravity.CENTER
+        root.setBackgroundColor(Color.parseColor("#FF001A0A"))
+
+        root.addView(label("\uD83D\uDE4F", 52f, Color.WHITE).pad(0, 60, 0, 0))
+        root.addView(label("Confirm Your Prayer", 22f, Color.WHITE, bold = true).pad(32, 16, 32, 0))
+        root.addView(label(
+            "Before unlocking, swear by Allah (SWT)\nthat you have completed your prayer:",
+            13f, Color.parseColor("#CCFFFFFF")).pad(32, 14, 32, 0))
+
+        val box = vBox(Color.parseColor("#FF002A12"), Gravity.CENTER)
+            .marginPad(32, 16, 32, 0, 28, 20, 28, 20)
+        box.addView(label("\u0648\u064E\u0627\u0644\u0644\u064E\u0651\u0647\u0650 \u0627\u0644\u0652\u0639\u064E\u0638\u0650\u064A\u0645\u0650", 20f, gold(), bold = true))
+        box.addView(label(
+            "\"I swear by Allah the Most High that I have\n" +
+            "completed my $activePrayerName prayer sincerely\n" +
+            "and am now closing this app. Allah is my witness.\"",
+            13f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
+        root.addView(box)
+
+        root.addView(label("May Allah accept your prayer. \u2665",
+            12f, gold()).pad(32, 10, 32, 4))
+
+        // Confirm prayer — green
+        val confirmBtn = chip(
+            "\uD83C\uDF19  \u0623\u064F\u0642\u0633\u0645 \u0628\u0627\u0644\u0644\u0647  \u2014  I prayed. Unlock the screen",
+            Color.parseColor("#FF1B6B3A"), Color.WHITE)
+        confirmBtn.setOnClickListener { emergencyUnlock() }
+        root.addView(confirmBtn.marginPad(32, 16, 32, 0, 36, 36, 36, 36))
+
+        // Cancel — back to lock
+        val cancelBtn = chip("\u2715  Cancel \u2014 Return to lock screen",
+            Color.parseColor("#FF3A3A3A"), Color.WHITE)
+        cancelBtn.setOnClickListener {
+            root.removeAllViews()
+            buildMainLockContent(root)
+        }
+        root.addView(cancelBtn.marginPad(32, 12, 32, 40, 36, 36, 36, 36))
+    }
+
+    // ── View helpers ──────────────────────────────────────────────────────
+    private fun label(text: String, size: Float, color: Int,
+                      bold: Boolean = false, mono: Boolean = false) =
+        TextView(this).apply {
+            this.text = text; textSize = size; setTextColor(color)
+            gravity = Gravity.CENTER
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (mono) typeface = Typeface.MONOSPACE
+        }
+
+    private fun chip(text: String, bg: Int, fg: Int) =
+        TextView(this).apply {
+            this.text = text; textSize = 14f; setTextColor(fg)
+            setBackgroundColor(bg); gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun vBox(bg: Int, g: Int = Gravity.CENTER) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = g
+            setBackgroundColor(bg)
+        }
+
+    private fun space(h: Int) = View(this).also { it.minimumHeight = h }
+
+    private fun gold() = Color.parseColor("#FFD4AF37")
+
+    // Extension helpers
+    private fun TextView.pad(l: Int, t: Int, r: Int, b: Int): TextView {
+        setPadding(l, t, r, b); return this
+    }
+
+    private fun LinearLayout.marginPad(
+        ml: Int, mt: Int, mr: Int, mb: Int,
+        pl: Int, pt: Int, pr: Int, pb: Int
+    ): LinearLayout {
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.setMargins(ml, mt, mr, mb)
+        layoutParams = lp
+        setPadding(pl, pt, pr, pb)
+        return this
+    }
+
+    private fun TextView.marginPad(
+        ml: Int, mt: Int, mr: Int, mb: Int,
+        pl: Int, pt: Int, pr: Int, pb: Int
+    ): TextView {
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.setMargins(ml, mt, mr, mb)
+        layoutParams = lp
+        setPadding(pl, pt, pr, pb)
+        return this
+    }
+
+    // ── Notification ──────────────────────────────────────────────────────
+    private fun buildNotification(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("SalatGuard Active")
+            .setContentText("Prayer lock is monitoring.")
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setOngoing(true).build()
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(CHANNEL_ID, "App Lock", NotificationManager.IMPORTANCE_LOW)
+            (getSystemService(NotificationManager::class.java)).createNotificationChannel(ch)
+        }
+    }
+}

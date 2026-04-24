@@ -6,6 +6,7 @@ import '../features/quran/quran_screen.dart';
 import '../features/namaz/namaz_guide_screen.dart';
 import '../features/hadith/hadith_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/manual_times_screen.dart';
 
 final goRouter = GoRouter(
   initialLocation: '/',
@@ -31,5 +32,6 @@ final goRouter = GoRouter(
       },
     ),
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+    GoRoute(path: '/settings/manual-times', builder: (_, __) => const ManualTimesScreen()),
   ],
 );

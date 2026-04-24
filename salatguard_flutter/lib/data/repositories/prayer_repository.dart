@@ -52,8 +52,18 @@ final prayerRepositoryProvider = Provider<PrayerRepository>((ref) {
   );
 });
 
-// Prayer times state provider
+// Version counter — increment when manual times are saved to trigger rebuild
+class _VersionNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void increment() => state++;
+}
+
+final manualTimesVersionProvider = NotifierProvider<_VersionNotifier, int>(_VersionNotifier.new);
+
+// Prayer times state provider — watches manualTimesVersion so it rebuilds on change
 final prayerTimesProvider = FutureProvider.family<PrayerTime, (double, double)>((ref, coords) {
+  ref.watch(manualTimesVersionProvider); // reactive dependency
   return ref.watch(prayerRepositoryProvider).getTodayTimes(
     latitude: coords.$1,
     longitude: coords.$2,

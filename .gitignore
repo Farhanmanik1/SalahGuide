@@ -15,3 +15,7 @@
 local.properties
 *.jks
 *.keystore
+
+SalatGuard_Update.apk
+build/
+*.apk
