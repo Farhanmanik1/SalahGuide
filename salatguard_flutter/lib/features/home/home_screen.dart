@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../../core/theme.dart';
 import '../../data/repositories/prayer_repository.dart';
 import '../../data/local/preferences.dart';
@@ -16,38 +15,72 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
   (double, double)? _coords;
   String? _locationError;
+  bool _permissionsChecked = false;
+
+  static const _channel = MethodChannel('com.example.salatguard_flutter/app_lock');
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchLocation();
-    _requestOverlayPermission();
-    _checkUsagePermission();
+    // Delay permission check until after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runPermissionSetup());
   }
 
-  static const _channel = MethodChannel('com.example.salatguard_flutter/app_lock');
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-  Future<void> _checkUsagePermission() async {
-    final bool granted = await _channel.invokeMethod('checkUsagePermission');
-    if (!granted && mounted) {
-      _showUsagePrompt();
+  // Re-check permissions when user returns from Settings
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_permissionsChecked) {
+      _runPermissionSetup();
     }
   }
 
-  void _showUsagePrompt() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('App Lock needs Usage Access to block Instagram.'),
-        action: SnackBarAction(
-          label: 'Grant',
-          onPressed: () => _channel.invokeMethod('requestUsagePermission'),
-        ),
-        duration: const Duration(seconds: 10),
+  Future<void> _runPermissionSetup() async {
+    if (!mounted) return;
+
+    // Check Usage Access
+    bool hasUsage = false;
+    try { hasUsage = await _channel.invokeMethod('checkUsagePermission'); } catch (_) {}
+
+    // Check Overlay Permission
+    bool hasOverlay = false;
+    try { hasOverlay = await _channel.invokeMethod('checkOverlayPermission'); } catch (_) {}
+
+    if (!hasUsage || !hasOverlay) {
+      if (!mounted) return;
+      await _showPermissionDialog(hasUsage: hasUsage, hasOverlay: hasOverlay);
+    } else {
+      _permissionsChecked = true;
+    }
+  }
+
+  Future<void> _showPermissionDialog({required bool hasUsage, required bool hasOverlay}) async {
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => _PermissionSetupDialog(
+        hasUsage: hasUsage,
+        hasOverlay: hasOverlay,
+        channel: _channel,
       ),
     );
+    // After dialog closes, re-check
+    if (mounted) {
+      bool u = false, o = false;
+      try { u = await _channel.invokeMethod('checkUsagePermission'); } catch (_) {}
+      try { o = await _channel.invokeMethod('checkOverlayPermission'); } catch (_) {}
+      if (u && o) _permissionsChecked = true;
+    }
   }
 
   Future<void> _fetchLocation() async {
@@ -68,14 +101,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       setState(() => _coords = (pos.latitude, pos.longitude));
     } catch (e) {
       setState(() => _locationError = '$e');
-    }
-  }
-
-  Future<void> _requestOverlayPermission() async {
-    // Ask for the "Display over other apps" permission if not yet granted
-    final hasPermission = await FlutterOverlayWindow.isPermissionGranted();
-    if (!hasPermission) {
-      await FlutterOverlayWindow.requestPermission();
     }
   }
 
@@ -170,6 +195,193 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return '${days[now.weekday - 1]}, ${now.day} ${months[now.month - 1]} ${now.year}';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PERMISSION SETUP DIALOG — shown on first launch if permissions are missing
+// ══════════════════════════════════════════════════════════════════════════════
+
+class _PermissionSetupDialog extends StatefulWidget {
+  final bool hasUsage;
+  final bool hasOverlay;
+  final MethodChannel channel;
+  const _PermissionSetupDialog({
+    required this.hasUsage,
+    required this.hasOverlay,
+    required this.channel,
+  });
+
+  @override
+  State<_PermissionSetupDialog> createState() => _PermissionSetupDialogState();
+}
+
+class _PermissionSetupDialogState extends State<_PermissionSetupDialog>
+    with WidgetsBindingObserver {
+  late bool _hasUsage;
+  late bool _hasOverlay;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasUsage = widget.hasUsage;
+    _hasOverlay = widget.hasOverlay;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _recheckPermissions();
+  }
+
+  Future<void> _recheckPermissions() async {
+    try {
+      final u = await widget.channel.invokeMethod('checkUsagePermission') as bool;
+      final o = await widget.channel.invokeMethod('checkOverlayPermission') as bool;
+      if (mounted) {
+        setState(() { _hasUsage = u; _hasOverlay = o; });
+        if (u && o) Navigator.of(context).pop();
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allGranted = _hasUsage && _hasOverlay;
+
+    return AlertDialog(
+      backgroundColor: const Color(0xFF0D2314),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Column(
+        children: [
+          Text('🕌', style: TextStyle(fontSize: 40)),
+          SizedBox(height: 8),
+          Text('SalatGuard Setup',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20)),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'SalatGuard needs these permissions to block distracting apps during prayer times:',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+          const SizedBox(height: 20),
+
+          // Permission 1: Usage Access
+          _PermissionRow(
+            icon: Icons.bar_chart,
+            label: 'Usage Access',
+            description: 'Detect which app is open',
+            granted: _hasUsage,
+            onGrant: () => widget.channel.invokeMethod('requestUsagePermission'),
+          ),
+          const SizedBox(height: 12),
+
+          // Permission 2: Overlay
+          _PermissionRow(
+            icon: Icons.layers,
+            label: 'Display Over Apps',
+            description: 'Show the prayer lock screen',
+            granted: _hasOverlay,
+            onGrant: () => widget.channel.invokeMethod('requestOverlayPermission'),
+          ),
+
+          if (allGranted) ...[
+            const SizedBox(height: 20),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle, color: Color(0xFF4CAF50), size: 20),
+                SizedBox(width: 8),
+                Text('All permissions granted!',
+                    style: TextStyle(color: Color(0xFF4CAF50), fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ],
+        ],
+      ),
+      actions: allGranted
+          ? [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Continue ▸',
+                    style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: _recheckPermissions,
+                child: const Text('I granted them ↺',
+                    style: TextStyle(color: Colors.white70)),
+              ),
+            ],
+    );
+  }
+}
+
+class _PermissionRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String description;
+  final bool granted;
+  final VoidCallback onGrant;
+
+  const _PermissionRow({
+    required this.icon,
+    required this.label,
+    required this.description,
+    required this.granted,
+    required this.onGrant,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: granted ? const Color(0xFF1B4332) : const Color(0xFF2A1A0A),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: granted ? const Color(0xFF4CAF50) : const Color(0xFFD4AF37), size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                Text(description, style: const TextStyle(
+                    color: Colors.white60, fontSize: 11)),
+              ],
+            ),
+          ),
+          if (granted)
+            const Icon(Icons.check_circle, color: Color(0xFF4CAF50), size: 24)
+          else
+            ElevatedButton(
+              onPressed: onGrant,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD4AF37),
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('Grant', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+        ],
+      ),
+    );
   }
 }
 

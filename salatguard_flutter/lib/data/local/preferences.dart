@@ -54,7 +54,7 @@ class AppPreferences {
   Future<void> setUseManualTimes(bool v) => _prefs.setBool('use_manual_times', v);
 
   // ── Prayer lock enabled ───────────────────────────────────────────────────
-  bool get lockEnabled => _prefs.getBool('lock_enabled') ?? false;
+  bool get lockEnabled => _prefs.getBool('lock_enabled') ?? true;
   Future<void> setLockEnabled(bool v) => _prefs.setBool('lock_enabled', v);
 }
 

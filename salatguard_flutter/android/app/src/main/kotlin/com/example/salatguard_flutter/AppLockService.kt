@@ -47,6 +47,7 @@ class AppLockService : Service() {
     private var prayerTimes = mutableMapOf<String, String>()   // "Fajr" -> "05:30"
     private var prayerWindowEndMs: Long = 0
     private var activePrayerName: String = "Prayer"
+    private var snoozedUntilMs: Long = 0   // After oath unlock, don't re-lock until this time
 
     // ── Restricted apps ───────────────────────────────────────────────────
     private val restrictedApps = setOf(
@@ -59,6 +60,22 @@ class AppLockService : Service() {
         "com.reddit.frontpage",
         "com.google.android.youtube"
     )
+
+    // ── Hadiths ──────────────────────────────────────────────────────────
+    private data class Hadith(val arabic: String, val english: String, val ref: String)
+    private val hadiths = listOf(
+        Hadith("إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ", "Actions are but by intentions, and every person will have only what they intended.", "Bukhari"),
+        Hadith("خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", "The best among you are those who learn the Quran and teach it.", "Bukhari"),
+        Hadith("أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ", "The nearest a servant comes to his Lord is when he is prostrating.", "Muslim"),
+        Hadith("الدُّعَاءُ هُوَ الْعِبَادَةُ", "Dua (supplication) is the essence of worship.", "Tirmidhi"),
+        Hadith("إِنَّ اللَّهَ جَمِيلٌ يُحِبُّ الْجَمَال", "Indeed, Allah is Beautiful and He loves beauty.", "Muslim"),
+        Hadith("مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ طَرِيقًا إِلَى الْجَنَّةِ", "Whoever follows a path in pursuit of knowledge, Allah will make easy for him a path to Paradise.", "Muslim"),
+        Hadith("الصَّلَاةُ نُورٌ", "Prayer is light.", "Muslim"),
+        Hadith("بَيْنَ الرَّجُلِ وَبَيْنَ الشِّرْكِ وَالْكُفْرِ تَرْكُ الصَّلَاةِ", "Between a man and shirk and disbelief is the abandonment of prayer.", "Muslim"),
+        Hadith("خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ", "The best of people are those who are most beneficial to people.", "Tabarani"),
+        Hadith("الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ", "A good word is charity.", "Bukhari")
+    )
+    private var currentHadith = hadiths.random()
 
     companion object {
         const val CHANNEL_ID = "SalatGuardLock"
@@ -108,11 +125,14 @@ class AppLockService : Service() {
     private fun tick() {
         when (state) {
             State.MONITORING -> {
+                // Skip if we're in a snooze period (user already took oath)
+                if (System.currentTimeMillis() < snoozedUntilMs) return
                 val prayer = getCurrentActivePrayer() ?: return
                 val app    = getTopApp()             ?: return
                 if (app in restrictedApps) {
                     Log.d("SalatGuard", "LOCK triggered: prayer=$prayer app=$app")
                     activePrayerName = prayer
+                    currentHadith = hadiths.random() // Pick new one each time it locks
                     state = State.LOCKED
                     mainHandler.post { showLockOverlay() }
                 }
@@ -134,7 +154,9 @@ class AppLockService : Service() {
 
     /** Called by the "oath confirmed" button — unlocks immediately */
     private fun emergencyUnlock() {
-        Log.d("SalatGuard", "Emergency unlock via oath")
+        Log.d("SalatGuard", "Emergency unlock via oath — snoozing until prayer window ends")
+        // Snooze for the rest of the prayer window so it doesn't re-lock
+        snoozedUntilMs = prayerWindowEndMs
         state = State.MONITORING
         mainHandler.post { destroyOverlay() }
     }
@@ -178,17 +200,34 @@ class AppLockService : Service() {
     private fun getTopApp(): String? = try {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(now - 10_000, now)
+
+        // Strategy 1: Real-time events (catches "just opened" apps)
         var topApp: String? = null
-        val event = android.app.usage.UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
-                topApp = event.packageName
+        try {
+            val events = usm.queryEvents(now - 30_000, now)
+            val event = android.app.usage.UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                    topApp = event.packageName
+                }
             }
+        } catch (_: Exception) {}
+
+        // Strategy 2: Usage stats fallback (catches "already open" apps)
+        if (topApp == null) {
+            topApp = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
+                ?.filter { it.lastTimeUsed > 0 }
+                ?.maxByOrNull { it.lastTimeUsed }
+                ?.packageName
         }
+
+        Log.d("SalatGuard", "topApp=$topApp")
         topApp
-    } catch (e: Exception) { null }
+    } catch (e: Exception) {
+        Log.e("SalatGuard", "getTopApp failed", e)
+        null
+    }
 
     // ── Overlay creation ──────────────────────────────────────────────────
     private fun showLockOverlay() {
@@ -254,6 +293,16 @@ class AppLockService : Service() {
         countdownTv = cd
         refreshCountdown((prayerWindowEndMs - System.currentTimeMillis()).coerceAtLeast(0))
         center.addView(cd)
+
+        // Hadith Section
+        val hBox = vBox(Color.parseColor("#1AFFFFFF"), Gravity.CENTER)
+            .marginPad(40, 24, 40, 0, 20, 20, 20, 20)
+        hBox.addView(label("📜 Hadith of the Moment", 12f, gold(), bold = true).pad(0,0,0,8))
+        hBox.addView(label(currentHadith.arabic, 16f, Color.WHITE, bold = true))
+        hBox.addView(label("\"${currentHadith.english}\"", 13f, Color.parseColor("#DDFFFFFF")).pad(0, 8, 0, 4))
+        hBox.addView(label("— ${currentHadith.ref}", 11f, gold()))
+        center.addView(hBox)
+
         outer.addView(center)
 
         addBottomButtons(outer)
@@ -329,6 +378,16 @@ class AppLockService : Service() {
         countdownTv = cd
         refreshCountdown((prayerWindowEndMs - System.currentTimeMillis()).coerceAtLeast(0))
         center.addView(cd)
+
+        // Hadith Section
+        val hBox = vBox(Color.parseColor("#1AFFFFFF"), Gravity.CENTER)
+            .marginPad(40, 24, 40, 0, 20, 20, 20, 20)
+        hBox.addView(label("📜 Hadith of the Moment", 12f, gold(), bold = true).pad(0,0,0,8))
+        hBox.addView(label(currentHadith.arabic, 16f, Color.WHITE, bold = true))
+        hBox.addView(label("\"${currentHadith.english}\"", 13f, Color.parseColor("#DDFFFFFF")).pad(0, 8, 0, 4))
+        hBox.addView(label("— ${currentHadith.ref}", 11f, gold()))
+        center.addView(hBox)
+
         root.addView(center)
 
         // Bottom buttons row
