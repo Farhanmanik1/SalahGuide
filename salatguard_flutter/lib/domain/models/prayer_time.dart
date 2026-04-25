@@ -19,6 +19,7 @@ class PrayerTime {
     required this.hijriDate,
   });
 
+  /// Parses AlAdhan API response (legacy, kept for manual fallback)
   factory PrayerTime.fromJson(Map<String, dynamic> json) {
     final timings  = json['timings'] as Map<String, dynamic>;
     final dateData = json['date']    as Map<String, dynamic>;
@@ -34,6 +35,25 @@ class PrayerTime {
       hijriDate: '${hijri['day']} ${(hijri['month'] as Map)['en']} ${hijri['year']} AH',
     );
   }
+
+  /// Parses islamicapi.com response — data field passed directly
+  factory PrayerTime.fromIslamicApi(Map<String, dynamic> data) {
+    final times    = data['times']    as Map<String, dynamic>;
+    final dateData = data['date']     as Map<String, dynamic>;
+    final hijri    = dateData['hijri'] as Map<String, dynamic>;
+    final hMonth   = (hijri['month'] as Map<String, dynamic>)['en'] as String;
+    return PrayerTime(
+      fajr:      times['Fajr']    as String,
+      sunrise:   times['Sunrise'] as String,
+      dhuhr:     times['Dhuhr']   as String,
+      asr:       times['Asr']     as String,
+      maghrib:   times['Maghrib'] as String,
+      isha:      times['Isha']    as String,
+      date:      dateData['readable'] as String? ?? '',
+      hijriDate: '${hijri['day']} $hMonth ${hijri['year']} AH',
+    );
+  }
+
 
   Map<String, dynamic> toMap() => {
     'fajr': fajr, 'sunrise': sunrise, 'dhuhr': dhuhr,

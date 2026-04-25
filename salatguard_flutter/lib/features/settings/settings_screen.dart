@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../data/local/preferences.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/sync_repository.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -143,6 +145,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ]),
             ),
           ]),
+          const SizedBox(height: 20),
+
+          // ── Account ─────────────────────────────────────────────────────
+          _sectionLabel('Account', isDark),
+          const SizedBox(height: 8),
+          _AccountCard(isDark: isDark),
           const SizedBox(height: 20),
 
           // ── About ───────────────────────────────────────────────────────
@@ -302,3 +310,155 @@ class _AboutItem extends StatelessWidget {
     ])),
   ]);
 }
+
+// ── Account Card ──────────────────────────────────────────────────────────────
+
+class _AccountCard extends ConsumerWidget {
+  final bool isDark;
+  const _AccountCard({required this.isDark});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateProvider);
+    final quranBms  = ref.watch(quranBookmarksProvider);
+    final hadithBms = ref.watch(hadithBookmarksProvider);
+
+    return authState.when(
+      loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (user) {
+        if (user == null) {
+          // ── Not logged in ──────────────────────────────────────────────
+          return Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1A2E1D), Color(0xFF0F1E12)],
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.gold.withOpacity(0.2)),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              const Icon(Icons.cloud_off_rounded, color: AppTheme.gold, size: 36),
+              const SizedBox(height: 12),
+              const Text('Sign In to Sync Your Data',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              Text('Save Quran & Hadith bookmarks to the cloud. Access them on any device.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push('/auth'),
+                  icon: const Icon(Icons.login_rounded, size: 18),
+                  label: const Text('Sign In / Sign Up'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.gold,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+            ]),
+          );
+        }
+
+        // ── Logged in ────────────────────────────────────────────────────
+        final qCount = quranBms.value?.length ?? 0;
+        final hCount = hadithBms.value?.length ?? 0;
+
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+          ),
+          child: Column(children: [
+            // Profile row
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: AppTheme.gold.withOpacity(0.15),
+                  child: Text(
+                    (user.email?.isNotEmpty == true ? user.email![0].toUpperCase() : '?'),
+                    style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w900, fontSize: 20),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(user.displayName ?? 'SalatGuard User',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(user.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+                ])),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.green.withOpacity(0.3)),
+                  ),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.cloud_done_rounded, color: Colors.green, size: 13),
+                    SizedBox(width: 4),
+                    Text('Synced', style: TextStyle(color: Colors.green, fontWeight: FontWeight.w700, fontSize: 11)),
+                  ]),
+                ),
+              ]),
+            ),
+
+            Divider(height: 1, color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+
+            // Bookmark stats
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                _StatChip(icon: Icons.bookmark_rounded, label: 'Quran', count: qCount, color: const Color(0xFF10B981)),
+                Container(width: 1, height: 30, color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                _StatChip(icon: Icons.menu_book_rounded, label: 'Hadith', count: hCount, color: AppTheme.gold),
+              ]),
+            ),
+
+            Divider(height: 1, color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+
+            // Sign out
+            InkWell(
+              onTap: () async {
+                await ref.read(authRepositoryProvider).signOut();
+              },
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(18), bottomRight: Radius.circular(18)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.logout_rounded, color: Colors.red, size: 17),
+                  const SizedBox(width: 8),
+                  Text('Sign Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 14)),
+                ]),
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final IconData icon; final String label; final int count; final Color color;
+  const _StatChip({required this.icon, required this.label, required this.count, required this.color});
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Icon(icon, color: color, size: 18),
+    const SizedBox(height: 4),
+    Text('$count', style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 18)),
+    Text(label, style: TextStyle(fontSize: 10, color: color.withOpacity(0.7), fontWeight: FontWeight.w600)),
+  ]);
+}
+

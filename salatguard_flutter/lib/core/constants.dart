@@ -10,5 +10,5 @@ class AppConstants {
 
   // ── DB ────────────────────────────────────────────────────────────────────
   static const String dbName    = 'salatguard.db';
-  static const int    dbVersion = 1;
+  static const int    dbVersion = 2;
 }

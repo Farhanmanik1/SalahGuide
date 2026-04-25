@@ -32,8 +32,9 @@ class PrayerRepository {
       }
     }
 
-    // Check cache first
-    final today = DateTime.now().toString().split(' ').first;
+    // Cache key includes rounded coords so location changes always refetch
+    final today = '${DateTime.now().toString().split(' ').first}'
+        '_${latitude.toStringAsFixed(2)}_${longitude.toStringAsFixed(2)}';
     final cached = await _db.getPrayerTime(today);
     if (cached != null) return cached;
 

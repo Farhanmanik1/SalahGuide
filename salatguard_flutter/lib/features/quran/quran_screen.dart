@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/repositories/quran_repository.dart';
 import '../../data/local/preferences.dart';
 import '../../domain/models/quran_model.dart';
+import '../../data/repositories/sync_repository.dart';
 
 const _versePool = [
   (2, 255, 'Ayat al-Kursi'),
@@ -37,6 +38,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final surahListAsync = ref.watch(surahListProvider);
     final prefs = ref.watch(appPreferencesProvider);
+    final dlState = ref.watch(quranDownloadProvider);
     final verse = _todayVerse();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -47,6 +49,43 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           const Text('Al-Quran'),
           Text('Kanzul Iman', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
         ]),
+        actions: [
+          if (dlState.isDone)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onLongPress: () async {
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Delete Offline Quran?'),
+                      content: const Text('This will remove all downloaded surahs. You will need internet to read them again.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                      ],
+                    ),
+                  );
+                  if (confirm == true) ref.read(quranDownloadProvider.notifier).deleteDownload();
+                },
+                child: Chip(
+                  avatar: const Icon(Icons.offline_pin_rounded, color: Colors.green, size: 16),
+                  label: const Text('Offline', style: TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w700)),
+                  backgroundColor: Colors.green.withOpacity(0.12),
+                  side: BorderSide(color: Colors.green.withOpacity(0.3)),
+                ),
+              ),
+            )
+          else if (!dlState.isDownloading)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: () => ref.read(quranDownloadProvider.notifier).startDownload(),
+                icon: const Icon(Icons.download_rounded, size: 18, color: AppTheme.gold),
+                label: const Text('Download', style: TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+              ),
+            ),
+        ],
         bottom: TabBar(
           controller: _tabs,
           tabs: [
@@ -55,7 +94,58 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           ],
         ),
       ),
-      body: TabBarView(controller: _tabs, children: [
+      body: Column(
+        children: [
+          // ── Download Progress Banner ──
+          if (dlState.isDownloading)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: isDark ? const Color(0xFF0F2E1A) : const Color(0xFFDCFCE7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold)),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Downloading ${dlState.downloaded}/114 surahs…',
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: dlState.progress,
+                      backgroundColor: isDark ? Colors.white12 : Colors.black12,
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold),
+                      minHeight: 6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'You can browse normally — download runs in the background',
+                    style: TextStyle(fontSize: 11, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                  ),
+                ],
+              ),
+            ),
+          if (dlState.status == DownloadStatus.error)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: Colors.red.withOpacity(0.1),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: Colors.red, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Download failed — tap Download to retry', style: const TextStyle(fontSize: 13, color: Colors.red))),
+                ],
+              ),
+            ),
+          Expanded(
+            child: TabBarView(controller: _tabs, children: [
         // ── Surah List ──
         surahListAsync.when(
           loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.gold)),
@@ -222,10 +312,15 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                   );
                 }).toList(),
               ),
-      ]),
+            ]),
+          ),
+        ],
+      ),
     );
   }
+
 }
+
 
 // ── Quran Reader ──────────────────────────────────────────────────────────────
 class QuranReaderScreen extends ConsumerStatefulWidget {
@@ -345,7 +440,29 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                           color: bookmarked ? AppTheme.gold : (isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
                           size: 20,
                         ),
-                        onPressed: () => prefs.toggleBookmark(key),
+                        onPressed: () async {
+                          final sync = ref.read(syncRepositoryProvider);
+                          await prefs.toggleBookmark(key);
+                          setState(() {});
+                          final parts = key.split(':');
+                          final surah = int.tryParse(parts[0]) ?? 0;
+                          final ayahNum = int.tryParse(parts[1]) ?? 0;
+                          if (sync.isLoggedIn) {
+                            if (prefs.isBookmarked(key)) {
+                              await sync.addQuranBookmark(surah, ayahNum);
+                            } else {
+                              await sync.removeQuranBookmark(surah, ayahNum);
+                            }
+                          } else {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                content: Text('Sign in to sync bookmarks to cloud'),
+                                backgroundColor: AppTheme.primaryDark,
+                                duration: Duration(seconds: 2),
+                              ));
+                            }
+                          }
+                        },
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                       ),

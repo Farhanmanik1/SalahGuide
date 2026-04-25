@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "873134674231",
+    "project_id": "salahguide-d2c18",
+    "storage_bucket": "salahguide-d2c18.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:873134674231:android:85500b1b1b889cb4334ab2",
+        "android_client_info": {
+          "package_name": "com.example.salatguard_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCSt0IKdfoLPnVrpgXgEpbBNNb8ECmrMk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
