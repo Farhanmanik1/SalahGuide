@@ -38,24 +38,31 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
     final surahListAsync = ref.watch(surahListProvider);
     final prefs = ref.watch(appPreferencesProvider);
     final verse = _todayVerse();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Al-Quran', style: TextStyle(fontWeight: FontWeight.bold)),
-          Text('Ahmed Raza Khan (Kanzul Iman)', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        ]),
         leading: BackButton(onPressed: () => context.pop()),
-        bottom: TabBar(controller: _tabs, tabs: [
-          const Tab(text: 'Surahs'),
-          Tab(text: 'Bookmarks (${prefs.bookmarks.length})'),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          const Text('Al-Quran'),
+          Text('Kanzul Iman', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
         ]),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [
+            const Tab(text: 'Surahs'),
+            Tab(text: 'Bookmarks (${prefs.bookmarks.length})'),
+          ],
+        ),
       ),
       body: TabBarView(controller: _tabs, children: [
+        // ── Surah List ──
         surahListAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.gold)),
           error: (e, _) => Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
+            const Icon(Icons.wifi_off_rounded, size: 48, color: AppTheme.gold),
+            const SizedBox(height: 12),
+            const Text('No internet connection', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: () => ref.invalidate(surahListProvider), child: const Text('Retry')),
           ])),
@@ -63,81 +70,158 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
             final filtered = _search.isEmpty ? surahs
                 : surahs.where((s) => s.englishName.toLowerCase().contains(_search.toLowerCase()) || s.number.toString() == _search).toList();
             return CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-                // Verse of Day
-                Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  child: InkWell(borderRadius: BorderRadius.circular(20), onTap: () => context.push('/quran/${verse.$1}'),
-                    child: Container(width: double.infinity, padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
-                        gradient: const LinearGradient(colors: [Color(0xFF065F46), Color(0xFF047857)])),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('✨ Verse of the Day', style: TextStyle(color: AppTheme.accentGold, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        Text(verse.$3, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                        Text('Surah ${verse.$1} : Ayah ${verse.$2}', style: const TextStyle(color: AppTheme.accentGold, fontSize: 12)),
-                        const SizedBox(height: 8),
-                        const Text('Tap to read →', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Column(children: [
+                // Verse of the Day
+                GestureDetector(
+                  onTap: () => context.push('/quran/${verse.$1}'),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: [Color(0xFF0F2E1A), Color(0xFF0A1D12)],
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [BoxShadow(color: AppTheme.primaryDark.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 6))],
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.15), borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.gold.withOpacity(0.3))),
+                          child: const Text('✨ Verse of the Day', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white54, size: 14),
+                      ]),
+                      const SizedBox(height: 12),
+                      Text(verse.$3, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3)),
+                      const SizedBox(height: 4),
+                      Text('Surah ${verse.$1} : Ayah ${verse.$2}', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Continue Reading
+                if (prefs.lastSurahNumber > 0)
+                  GestureDetector(
+                    onTap: () => context.push('/quran/${prefs.lastSurahNumber}'),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                      ),
+                      child: Row(children: [
+                        Container(
+                          width: 36, height: 36,
+                          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
+                          child: const Icon(Icons.menu_book_rounded, color: AppTheme.gold, size: 18),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Continue Reading', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text('${prefs.lastSurahName} • Ayah ${prefs.lastAyahNumber}',
+                            style: TextStyle(fontSize: 11, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+                        ])),
+                        Icon(Icons.arrow_forward_ios_rounded, size: 13, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
                       ]),
                     ),
                   ),
-                ),
                 const SizedBox(height: 10),
-                // Continue Reading
-                if (prefs.lastSurahNumber > 0)
-                  Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: ListTile(
-                      leading: const Icon(Icons.menu_book, color: AppTheme.primaryDark),
-                      title: Text(prefs.lastSurahName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Surah ${prefs.lastSurahNumber} • Ayah ${prefs.lastAyahNumber}'),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                      onTap: () => context.push('/quran/${prefs.lastSurahNumber}'),
-                    ),
-                  ),
-                const SizedBox(height: 10),
+
+                // Search
                 TextField(
-                  decoration: InputDecoration(hintText: 'Search surah…', prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
+                  decoration: InputDecoration(
+                    hintText: 'Search surah…',
+                    prefixIcon: Icon(Icons.search_rounded, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                  ),
                   onChanged: (v) => setState(() => _search = v),
                 ),
+                const SizedBox(height: 4),
               ]))),
+
               SliverList(delegate: SliverChildBuilderDelegate(
                 (ctx, i) {
                   final s = filtered[i];
-                  return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    child: ListTile(
-                      leading: CircleAvatar(backgroundColor: AppTheme.primaryDark.withOpacity(0.1),
-                        child: Text('${s.number}', style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.bold))),
-                      title: Text(s.englishName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(s.englishNameTranslation),
-                      trailing: Text(s.name, style: const TextStyle(fontSize: 20)),
-                      onTap: () => context.push('/quran/${s.number}'),
+                  return GestureDetector(
+                    onTap: () => context.push('/quran/${s.number}'),
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                      ),
+                      child: Row(children: [
+                        Container(
+                          width: 40, height: 40,
+                          decoration: BoxDecoration(
+                            color: AppTheme.gold.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppTheme.gold.withOpacity(0.2)),
+                          ),
+                          child: Center(child: Text('${s.number}',
+                            style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 14))),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(s.englishName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          Text(s.englishNameTranslation, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+                        ])),
+                        Text(s.name, style: const TextStyle(fontSize: 22, color: AppTheme.gold)),
+                      ]),
                     ),
                   );
                 },
                 childCount: filtered.length,
               )),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ]);
           },
         ),
-        // Bookmarks tab
+
+        // ── Bookmarks Tab ──
         prefs.bookmarks.isEmpty
-            ? const Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.bookmark_border, size: 56, color: Colors.grey),
-                SizedBox(height: 12),
-                Text('No bookmarks yet', style: TextStyle(color: Colors.grey)),
+            ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.bookmark_border_rounded, size: 52, color: AppTheme.gold),
+                const SizedBox(height: 12),
+                const Text('No bookmarks yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Bookmark ayahs while reading to see them here.',
+                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                  textAlign: TextAlign.center,
+                ),
               ]))
-            : ListView(padding: const EdgeInsets.all(12), children: prefs.bookmarks.map((key) {
-                final parts = key.split(':');
-                return Card(margin: const EdgeInsets.only(bottom: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  child: ListTile(
-                    leading: const Icon(Icons.bookmark, color: AppTheme.primaryDark),
-                    title: Text('Surah ${parts[0]} • Ayah ${parts[1]}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: prefs.bookmarks.map((key) {
+                  final parts = key.split(':');
+                  return GestureDetector(
                     onTap: () => context.push('/quran/${parts[0]}'),
-                  ),
-                );
-              }).toList()),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.bookmark_rounded, color: AppTheme.gold, size: 20),
+                        const SizedBox(width: 12),
+                        Text('Surah ${parts[0]} • Ayah ${parts[1]}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        const Spacer(),
+                        Icon(Icons.arrow_forward_ios_rounded, size: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                      ]),
+                    ),
+                  );
+                }).toList(),
+              ),
       ]),
     );
   }
@@ -164,79 +248,143 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(surahDetailProvider(widget.surahNumber));
     final prefs = ref.watch(appPreferencesProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.pop()),
         title: async.maybeWhen(
-          data: (s) => Text(s.meta.englishName, style: const TextStyle(fontWeight: FontWeight.bold)),
+          data: (s) => Text(s.meta.englishName),
           orElse: () => const Text('Loading…'),
         ),
         actions: [
-          PopupMenuButton<double>(icon: const Icon(Icons.format_size),
+          PopupMenuButton<double>(
+            icon: const Icon(Icons.format_size_rounded),
             onSelected: (size) { setState(() => _fontSize = size); prefs.saveQuranFontSize(size); },
             itemBuilder: (_) => [
               const PopupMenuItem(value: 18, child: Text('Small')),
               const PopupMenuItem(value: 22, child: Text('Medium')),
               const PopupMenuItem(value: 28, child: Text('Large')),
+              const PopupMenuItem(value: 34, child: Text('X-Large')),
             ],
           ),
         ],
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+        error: (e, _) => Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.wifi_off_rounded, size: 48, color: AppTheme.gold),
+          const SizedBox(height: 12),
+          Text('$e', textAlign: TextAlign.center, style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+        ])),
         data: (surah) {
           prefs.saveLastRead(widget.surahNumber, 1, surah.meta.englishName);
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             itemCount: surah.ayahs.length + 1,
             itemBuilder: (ctx, i) {
               if (i == 0) {
                 return Container(
-                  padding: const EdgeInsets.all(16), margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(colors: [Color(0xFF065F46), Color(0xFF047857)])),
+                  margin: const EdgeInsets.only(bottom: 20),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF0F2E1A), Color(0xFF0A1D12)],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [BoxShadow(color: AppTheme.primaryDark.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 6))],
+                  ),
                   child: Column(children: [
-                    Text(surah.meta.name, style: const TextStyle(fontSize: 28, color: AppTheme.accentGold, fontWeight: FontWeight.bold)),
-                    Text(surah.meta.englishNameTranslation, style: const TextStyle(color: Colors.white70)),
+                    Text(surah.meta.name, style: const TextStyle(fontSize: 30, color: AppTheme.gold, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(surah.meta.englishNameTranslation, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                     if (widget.surahNumber != 9) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                          style: TextStyle(fontSize: 18, color: Colors.white)),
+                        style: TextStyle(fontSize: 20, color: Colors.white, height: 1.8)),
                     ],
                   ]),
                 );
               }
+
               final ayah = surah.ayahs[i - 1];
               final key = '${widget.surahNumber}:${ayah.numberInSurah}';
               final bookmarked = prefs.isBookmarked(key);
-              return Column(children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Row(children: [
-                    IconButton(
-                      icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border,
-                          color: bookmarked ? AppTheme.primaryDark : Colors.grey),
-                      onPressed: () => prefs.toggleBookmark(key),
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // Ayah header
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppTheme.cardHighDark : AppTheme.cardLight,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 18, color: Colors.grey),
-                      onPressed: () => Clipboard.setData(ClipboardData(
+                    child: Row(children: [
+                      Container(
+                        width: 30, height: 30,
+                        decoration: BoxDecoration(
+                          color: AppTheme.gold.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppTheme.gold.withOpacity(0.3)),
+                        ),
+                        child: Center(child: Text('${ayah.numberInSurah}',
+                          style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 11))),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: Icon(
+                          bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                          color: bookmarked ? AppTheme.gold : (isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                          size: 20,
+                        ),
+                        onPressed: () => prefs.toggleBookmark(key),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.copy_rounded, size: 18, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                        onPressed: () => Clipboard.setData(ClipboardData(
                           text: '${ayah.arabic}\n${ayah.translation}\n[${surah.meta.englishName} ${ayah.numberInSurah}]')),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                      ),
+                    ]),
+                  ),
+
+                  // Arabic
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    child: Text(ayah.arabic,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: _fontSize, height: 2.0, color: isDark ? AppTheme.textDark : AppTheme.textLight)),
+                  ),
+
+                  // Divider
+                  Divider(color: isDark ? AppTheme.borderDark : AppTheme.borderLight, height: 16, indent: 16, endIndent: 16),
+
+                  // Translation
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    child: Text(ayah.translation,
+                      style: TextStyle(
+                        fontSize: (_fontSize * 0.6).clamp(12, 16).toDouble(),
+                        height: 1.6,
+                        color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
-                  ]),
-                  CircleAvatar(radius: 16, backgroundColor: AppTheme.primaryDark.withOpacity(0.1),
-                      child: Text('${ayah.numberInSurah}', style: const TextStyle(fontSize: 12, color: AppTheme.primaryDark))),
+                  ),
                 ]),
-                Align(alignment: Alignment.centerRight,
-                  child: Text(ayah.arabic, textDirection: TextDirection.rtl,
-                      style: TextStyle(fontSize: _fontSize, height: 1.8))),
-                const SizedBox(height: 8),
-                Align(alignment: Alignment.centerLeft,
-                  child: Text(ayah.translation, style: TextStyle(fontSize: _fontSize * 0.62,
-                      color: Colors.black54, fontStyle: FontStyle.italic))),
-                const Divider(height: 24),
-              ]);
+              );
             },
           );
         },

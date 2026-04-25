@@ -23,14 +23,17 @@ void main() async {
   );
 }
 
-class SalatGuardApp extends StatelessWidget {
+class SalatGuardApp extends ConsumerWidget {
   const SalatGuardApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       title: 'SalatGuard',
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       routerConfig: goRouter,
       debugShowCheckedModeBanner: false,
     );

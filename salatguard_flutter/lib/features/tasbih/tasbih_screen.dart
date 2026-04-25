@@ -14,28 +14,60 @@ class TasbihNotifier extends Notifier<int> {
   void reset() { state = 0; ref.read(appPreferencesProvider).saveTasbihCount(0); }
 }
 
-class TasbihScreen extends ConsumerWidget {
+class TasbihScreen extends ConsumerStatefulWidget {
   const TasbihScreen({super.key});
+  @override
+  ConsumerState<TasbihScreen> createState() => _TasbihScreenState();
+}
+
+class _TasbihScreenState extends ConsumerState<TasbihScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pulseCtrl;
+  late Animation<double> _pulseAnim;
+  int _dhikrIndex = 0;
+
+  static const _dhikrs = [
+    ('سُبْحَانَ اللَّهِ', 'Subhan Allah', 'Glory be to Allah'),
+    ('الْحَمْدُ لِلَّهِ', 'Alhamdulillah', 'All praise be to Allah'),
+    ('اللَّهُ أَكْبَرُ', 'Allahu Akbar', 'Allah is the Greatest'),
+    ('لَا إِلَٰهَ إِلَّا اللَّهُ', 'La ilaha illa Allah', 'There is no god but Allah'),
+    ('أَسْتَغْفِرُ اللَّهَ', 'Astaghfirullah', 'I seek forgiveness from Allah'),
+  ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count  = ref.watch(tasbihCountProvider);
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
+    _pulseAnim = Tween<double>(begin: 1.0, end: 0.92).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() { _pulseCtrl.dispose(); super.dispose(); }
+
+  void _onTap(int count) async {
+    HapticFeedback.lightImpact();
+    await _pulseCtrl.forward();
+    await _pulseCtrl.reverse();
+    ref.read(tasbihCountProvider.notifier).increment();
+    if ((count + 1) % 33 == 0) HapticFeedback.heavyImpact();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = ref.watch(tasbihCountProvider);
     final target = 33;
-    final cycle  = count ~/ target;
+    final cycle = count ~/ target;
+    final progress = (count % target) / target;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dhikr = _dhikrs[_dhikrIndex];
 
     return Scaffold(
-      backgroundColor: AppTheme.primaryDark,
       appBar: AppBar(
-        backgroundColor: AppTheme.primaryDark,
-        foregroundColor: Colors.white,
-        title: const Text('Tasbih Counter', style: TextStyle(color: Colors.white)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
+        title: const Text('Tasbih'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.restart_alt, color: AppTheme.accentGold),
+            icon: const Icon(Icons.restart_alt_rounded),
             onPressed: () {
               ref.read(tasbihCountProvider.notifier).reset();
               HapticFeedback.mediumImpact();
@@ -43,88 +75,111 @@ class TasbihScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              'سُبْحَانَ اللَّهِ',
-              style: const TextStyle(
-                fontSize: 32, color: AppTheme.accentGold, fontWeight: FontWeight.bold,
+            // Dhikr selector
+            Container(
+              height: 48,
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _dhikrs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (ctx, i) {
+                  final selected = i == _dhikrIndex;
+                  return GestureDetector(
+                    onTap: () => setState(() => _dhikrIndex = i),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: selected ? AppTheme.primaryDark : (isDark ? AppTheme.cardDark : AppTheme.cardLight),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: selected ? AppTheme.primaryLight : (isDark ? AppTheme.borderDark : AppTheme.borderLight)),
+                      ),
+                      child: Text(_dhikrs[i].$2,
+                        style: TextStyle(
+                          color: selected ? Colors.white : (isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          fontSize: 13,
+                        )),
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              '"Subhan Allah"',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 16),
+
+            const Spacer(),
+
+            // Arabic text
+            Text(dhikr.$1,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: AppTheme.gold, height: 1.5),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 4),
+            Text(dhikr.$3,
+              style: TextStyle(fontSize: 13, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+            ),
+
+            const SizedBox(height: 36),
+
             // Counter circle
             GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                ref.read(tasbihCountProvider.notifier).increment();
-                if ((count + 1) % target == 0) HapticFeedback.heavyImpact();
-              },
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppTheme.primaryMid,
-                  border: Border.all(color: AppTheme.accentGold, width: 3),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentGold.withOpacity(0.3),
-                      blurRadius: 20, spreadRadius: 5,
+              onTap: () => _onTap(count),
+              child: ScaleTransition(
+                scale: _pulseAnim,
+                child: Container(
+                  width: 200, height: 200,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFF1B4332), Color(0xFF0F2E1A)],
+                      radius: 0.85,
                     ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontSize: 64, color: Colors.white, fontWeight: FontWeight.bold,
-                      ),
+                    border: Border.all(color: AppTheme.gold, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(color: AppTheme.gold.withOpacity(0.2), blurRadius: 30, spreadRadius: 2),
+                      BoxShadow(color: AppTheme.primaryDark.withOpacity(0.5), blurRadius: 16),
+                    ],
+                  ),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('$count',
+                      style: const TextStyle(fontSize: 64, color: Colors.white, fontWeight: FontWeight.w800, height: 1),
                     ),
-                    Text(
-                      'Cycle: $cycle',
-                      style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 14),
-                    ),
-                  ],
+                    Text('Cycle $cycle', style: const TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.w600)),
+                  ]),
                 ),
               ),
             ),
-            const SizedBox(height: 32),
-            // Progress bar to 33
+
+            const SizedBox(height: 36),
+
+            // Progress bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 48),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: LinearProgressIndicator(
-                      value: (count % target) / target,
-                      backgroundColor: Colors.white.withOpacity(0.1),
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accentGold),
-                      minHeight: 12,
-                    ),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text('${count % target}', style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w700)),
+                  Text('/ $target', style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+                ]),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    backgroundColor: isDark ? AppTheme.borderDark : AppTheme.borderLight,
+                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold),
+                    minHeight: 8,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${count % target} / $target',
-                    style: TextStyle(color: Colors.white.withOpacity(0.7)),
-                  ),
-                ],
-              ),
+                ),
+              ]),
             ),
-            const SizedBox(height: 40),
-            Text(
-              'Tap the circle to count',
-              style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 13),
+
+            const SizedBox(height: 16),
+            Text('Tap the circle to count',
+              style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight, fontSize: 12),
             ),
+            const Spacer(),
           ],
         ),
       ),

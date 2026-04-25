@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
 import 'dart:convert';
 
 class AppPreferences {
@@ -56,6 +57,10 @@ class AppPreferences {
   // ── Prayer lock enabled ───────────────────────────────────────────────────
   bool get lockEnabled => _prefs.getBool('lock_enabled') ?? true;
   Future<void> setLockEnabled(bool v) => _prefs.setBool('lock_enabled', v);
+
+  // ── Dark Mode ─────────────────────────────────────────────────────────────
+  bool get darkMode => _prefs.getBool('dark_mode') ?? true;
+  Future<void> setDarkMode(bool v) => _prefs.setBool('dark_mode', v);
 }
 
 // Riverpod providers
@@ -66,3 +71,13 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 final appPreferencesProvider = Provider<AppPreferences>((ref) {
   return AppPreferences(ref.watch(sharedPreferencesProvider));
 });
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    final prefs = ref.watch(appPreferencesProvider);
+    return prefs.darkMode ? ThemeMode.dark : ThemeMode.light;
+  }
+}
