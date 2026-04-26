@@ -38,6 +38,43 @@ class AppPreferences {
 
   bool isBookmarked(String key) => bookmarks.contains(key);
 
+  // ── Quran Streak ──────────────────────────────────────────────────────────
+  int get quranStreak => _prefs.getInt('quran_streak') ?? 0;
+  String get lastQuranReadDate => _prefs.getString('last_quran_read_date') ?? '';
+
+  Future<void> syncQuranStreak(int streak, String date) async {
+    await _prefs.setInt('quran_streak', streak);
+    await _prefs.setString('last_quran_read_date', date);
+  }
+
+  /// Returns true if the streak was updated (to trigger backend sync)
+  Future<bool> recordQuranRead() async {
+    final todayStr = DateTime.now().toIso8601String().split('T').first;
+    final lastRead = lastQuranReadDate;
+    
+    if (lastRead == todayStr) return false;
+
+    int currentStreak = quranStreak;
+    if (lastRead.isNotEmpty) {
+      try {
+        final lastDate = DateTime.parse(lastRead);
+        final today = DateTime.parse(todayStr);
+        final diff = today.difference(lastDate).inDays;
+        
+        if (diff == 1) currentStreak++;
+        else if (diff > 1) currentStreak = 1;
+      } catch (_) {
+        currentStreak = 1;
+      }
+    } else {
+      currentStreak = 1;
+    }
+
+    await _prefs.setInt('quran_streak', currentStreak);
+    await _prefs.setString('last_quran_read_date', todayStr);
+    return true;
+  }
+
   // ── Onboarding ────────────────────────────────────────────────────────────
   bool get onboardingDone => _prefs.getBool('onboarding_done') ?? false;
   Future<void> setOnboardingDone() => _prefs.setBool('onboarding_done', true);
@@ -72,12 +109,4 @@ final appPreferencesProvider = Provider<AppPreferences>((ref) {
   return AppPreferences(ref.watch(sharedPreferencesProvider));
 });
 
-final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
-class ThemeModeNotifier extends Notifier<ThemeMode> {
-  @override
-  ThemeMode build() {
-    final prefs = ref.watch(appPreferencesProvider);
-    return prefs.darkMode ? ThemeMode.dark : ThemeMode.light;
-  }
-}

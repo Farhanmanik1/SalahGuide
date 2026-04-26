@@ -10,14 +10,25 @@ import '../features/hadith/hadith_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/manual_times_screen.dart';
 import '../features/auth/auth_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/local/preferences.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final prefs = ref.watch(appPreferencesProvider);
 
   return GoRouter(
     initialLocation: '/',
+    redirect: (context, state) {
+      final isDone = prefs.onboardingDone;
+      if (!isDone && state.uri.path != '/onboarding') {
+        return '/onboarding';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
       GoRoute(path: '/auth', builder: (_, __) => const AuthScreen()),
       GoRoute(path: '/tasbih', builder: (_, __) => const TasbihScreen()),

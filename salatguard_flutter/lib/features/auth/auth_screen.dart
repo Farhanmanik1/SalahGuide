@@ -101,7 +101,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _isLogin ? 'Sign in to sync your progress' : 'Join SalatGuard to backup your data',
+                    _isLogin ? 'Sign in to sync your progress' : 'Join SalahGuard to backup your data',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
                   ),

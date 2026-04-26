@@ -67,6 +67,32 @@ class SyncRepository {
   CollectionReference<Map<String, dynamic>> get _hadithBookmarks =>
       _db.collection('users').doc(_uid).collection('hadith_bookmarks');
 
+  // ── Stats (Streak) & FCM ──────────────────────────────────────────────────
+  
+  Future<void> syncFcmToken(String token) async {
+    if (!isLoggedIn) return;
+    await _db.collection('users').doc(_uid).set({
+      'fcmToken': token,
+      'lastUpdated': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> syncQuranStreak(int streak, String date) async {
+    if (!isLoggedIn) return;
+    await _db.collection('users').doc(_uid).set({
+      'quranStreak': streak,
+      'lastQuranReadDate': date,
+      'lastUpdated': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>?> fetchQuranStreak() async {
+    if (!isLoggedIn) return null;
+    final doc = await _db.collection('users').doc(_uid).get();
+    if (doc.exists) return doc.data();
+    return null;
+  }
+
   // ── Quran Bookmarks ───────────────────────────────────────────────────────
 
   Future<void> addQuranBookmark(int surah, int ayah) async {

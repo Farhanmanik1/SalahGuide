@@ -246,12 +246,15 @@ class _NamazGuideScreenState extends State<NamazGuideScreen>
       Card(margin: const EdgeInsets.symmetric(horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ClipRRect(borderRadius: BorderRadius.circular(20),
-          child: Image.asset('assets/images/${q.imageName}.png',
-              height: 200, width: double.infinity, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 200, color: AppTheme.primaryDark.withOpacity(0.1),
-                child: Center(child: Text(q.arabicName, style: const TextStyle(fontSize: 28, color: AppTheme.primaryDark))),
-              )),
+          child: Container(
+            color: Colors.white,
+            child: Image.asset('assets/images/${q.imageName}${!_isMale ? '_female' : ''}.png',
+                height: 200, width: double.infinity, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  height: 200, color: AppTheme.primaryDark.withOpacity(0.1),
+                  child: Center(child: Text(q.arabicName, style: const TextStyle(fontSize: 28, color: AppTheme.primaryDark))),
+                )),
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -312,14 +315,17 @@ class _StepCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
-          child: Image.asset('assets/images/${step.imageName}.png',
-              height: compact ? 160 : 220, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: compact ? 160 : 220,
-                color: AppTheme.primaryDark.withOpacity(0.1),
-                child: Center(child: Text(step.arabicName,
-                    style: const TextStyle(fontSize: 32, color: AppTheme.primaryDark))),
-              )),
+          child: Container(
+            color: Colors.white,
+            child: Image.asset('assets/images/${step.imageName}${!isMale ? '_female' : ''}.png',
+                height: compact ? 160 : 250, width: double.infinity, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  height: compact ? 160 : 250,
+                  color: AppTheme.primaryDark.withOpacity(0.1),
+                  child: Center(child: Text(step.arabicName,
+                      style: const TextStyle(fontSize: 32, color: AppTheme.primaryDark))),
+                )),
+          ),
         ),
         const SizedBox(height: 10),
         Container(padding: const EdgeInsets.all(12),

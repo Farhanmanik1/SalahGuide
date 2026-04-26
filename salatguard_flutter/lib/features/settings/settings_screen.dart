@@ -164,7 +164,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const Text('🕌', style: TextStyle(fontSize: 28)),
                   const SizedBox(width: 12),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('SalatGuard', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    const Text('SalahGuard', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                     Text('Version 1.0.0', style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight, fontSize: 12)),
                   ]),
                 ]),
@@ -392,7 +392,7 @@ class _AccountCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user.displayName ?? 'SalatGuard User',
+                  Text(user.displayName ?? 'SalahGuard User',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   Text(user.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),

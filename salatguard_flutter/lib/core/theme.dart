@@ -1,50 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/local/preferences.dart';
 
 class AppTheme {
-  // ── Core Palette ──────────────────────────────────────────────────────────
-  static const Color bgDark       = Color(0xFF080E09);
-  static const Color surfaceDark  = Color(0xFF101810);
-  static const Color cardDark     = Color(0xFF172019);
-  static const Color cardHighDark = Color(0xFF1E2D20);
-  static const Color borderDark   = Color(0xFF253028);
+  // ── Palette ───────────────────────────────────────────────────────────────
+  // ONE accent: forest green. Everything else is neutral.
+  static const Color accent      = Color(0xFF1B6B3A); // single green accent
+  static const Color accentLight = Color(0xFF28A058); // lighter variant for hover/active
 
-  static const Color bgLight       = Color(0xFFF8FBF4);
-  static const Color surfaceLight  = Color(0xFFFFFFFF);
-  static const Color cardLight     = Color(0xFFF0F5EC);
-  static const Color borderLight   = Color(0xFFDDE8D8);
+  // Dark mode surfaces
+  static const Color bgDark      = Color(0xFF0F0F0F);
+  static const Color surfaceDark = Color(0xFF1A1A1A);
+  static const Color cardDark    = Color(0xFF222222);
+  static const Color borderDark  = Color(0xFF2E2E2E);
 
-  static const Color primaryDark = Color(0xFF166534);
-  static const Color primaryMid  = Color(0xFF15803D);
-  static const Color primaryLight = Color(0xFF22C55E);
+  // Light mode surfaces
+  static const Color bgLight      = Color(0xFFF5F5F5);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color cardLight    = Color(0xFFEFEFEF);
+  static const Color borderLight  = Color(0xFFDDDDDD);
 
-  static const Color gold      = Color(0xFFD4AF37);
-  static const Color accentGold = Color(0xFFFCD34D);
-  static const Color goldSoft  = Color(0xFFB8960C);
+  // Text
+  static const Color textDark     = Color(0xFFF0F0F0);
+  static const Color textSubDark  = Color(0xFF888888);
+  static const Color textLight    = Color(0xFF111111);
+  static const Color textSubLight = Color(0xFF666666);
 
-  static const Color textDark    = Color(0xFFF0EDE6);
-  static const Color textSubDark = Color(0xFF8DA88B);
-  static const Color textLight   = Color(0xFF1A2B1E);
-  static const Color textSubLight= Color(0xFF4A7060);
+  // Semantic
+  static const Color error   = Color(0xFFE53E3E);
+  static const Color success = Color(0xFF22A45D);
 
-  static const Color error   = Color(0xFFEF4444);
-  static const Color success = Color(0xFF22C55E);
+  // Legacy aliases — keep existing references working without touching every file
+  static const Color gold          = accent;
+  static const Color accentGold    = accent;
+  static const Color goldSoft      = accentLight;
+  static const Color primaryDark   = accent;
+  static const Color primaryMid    = accent;
+  static const Color primaryLight  = accentLight;
+  static const Color cardHighDark  = cardDark;
 
-  // Legacy aliases (keep existing references working)
-  static const Color accentGoldLegacy = accentGold;
+  // ── Text Theme (Inter) ────────────────────────────────────────────────────
+  static TextTheme _textTheme(Color primary, Color secondary) {
+    return GoogleFonts.interTextTheme(TextTheme(
+      displayLarge:  TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: primary, height: 1.2, letterSpacing: -0.5),
+      displayMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: primary, height: 1.25, letterSpacing: -0.3),
+      headlineLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: primary, height: 1.3),
+      headlineMedium:TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: primary, height: 1.35),
+      titleLarge:    TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: primary, height: 1.4),
+      titleMedium:   TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primary, height: 1.4),
+      bodyLarge:     TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: primary, height: 1.6),
+      bodyMedium:    TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: secondary, height: 1.55),
+      bodySmall:     TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: secondary, height: 1.5),
+      labelLarge:    TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: primary, letterSpacing: 0.3),
+      labelMedium:   TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: secondary, letterSpacing: 0.2),
+      labelSmall:    TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: secondary, letterSpacing: 0.5),
+    ));
+  }
 
-  // ── Typography ────────────────────────────────────────────────────────────
-  static TextTheme _textTheme(Color primary, Color secondary) => TextTheme(
-    displayLarge:  TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: primary, letterSpacing: -0.5),
-    displayMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: primary, letterSpacing: -0.3),
-    headlineLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: primary),
-    headlineMedium:TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: primary),
-    titleLarge:    TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: primary),
-    titleMedium:   TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primary),
-    bodyLarge:     TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: primary, height: 1.6),
-    bodyMedium:    TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: secondary, height: 1.5),
-    labelLarge:    TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: primary, letterSpacing: 0.5),
-    labelMedium:   TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: secondary, letterSpacing: 0.3),
+  // ── Shared button style ───────────────────────────────────────────────────
+  static ElevatedButtonThemeData _elevatedBtn(Color bg) => ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: bg,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+      textStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
+    ),
+  );
+
+  static InputDecorationTheme _inputTheme(Color fill, Color border) => InputDecorationTheme(
+    filled: true,
+    fillColor: fill,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: accent, width: 2)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
   );
 
   // ── Dark Theme ────────────────────────────────────────────────────────────
@@ -52,66 +85,43 @@ class AppTheme {
     brightness: Brightness.dark,
     useMaterial3: true,
     colorScheme: const ColorScheme.dark(
-      primary: primaryLight,
-      secondary: gold,
+      primary: accent,
+      secondary: accentLight,
       surface: surfaceDark,
       onPrimary: Colors.white,
-      onSecondary: bgDark,
       onSurface: textDark,
     ),
     scaffoldBackgroundColor: bgDark,
     textTheme: _textTheme(textDark, textSubDark),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: bgDark,
       foregroundColor: textDark,
       elevation: 0,
       centerTitle: true,
       systemOverlayStyle: SystemUiOverlayStyle.light,
-      iconTheme: IconThemeData(color: textDark),
-      titleTextStyle: TextStyle(
-        color: textDark,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
-      ),
+      iconTheme: const IconThemeData(color: textDark),
+      titleTextStyle: GoogleFonts.inter(color: textDark, fontSize: 16, fontWeight: FontWeight.w700),
     ),
     cardTheme: CardThemeData(
       color: cardDark,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: borderDark, width: 1),
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: borderDark),
       ),
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: primaryMid,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: cardDark,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: borderDark)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: borderDark)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: primaryLight, width: 2)),
-      hintStyle: const TextStyle(color: textSubDark),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
+    elevatedButtonTheme: _elevatedBtn(accent),
+    inputDecorationTheme: _inputTheme(cardDark, borderDark),
     dividerTheme: const DividerThemeData(color: borderDark, thickness: 1),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primaryLight : textSubDark),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primaryMid.withOpacity(0.5) : borderDark),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : Colors.grey),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withOpacity(0.4) : borderDark),
     ),
-    tabBarTheme: const TabBarThemeData(
-      labelColor: gold,
+    tabBarTheme: TabBarThemeData(
+      labelColor: accent,
       unselectedLabelColor: textSubDark,
-      indicatorColor: gold,
-      labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      indicatorColor: accent,
+      labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
     ),
   );
 
@@ -120,66 +130,55 @@ class AppTheme {
     brightness: Brightness.light,
     useMaterial3: true,
     colorScheme: const ColorScheme.light(
-      primary: primaryDark,
-      secondary: gold,
+      primary: accent,
+      secondary: accentLight,
       surface: surfaceLight,
       onPrimary: Colors.white,
-      onSecondary: bgDark,
       onSurface: textLight,
     ),
     scaffoldBackgroundColor: bgLight,
     textTheme: _textTheme(textLight, textSubLight),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: bgLight,
       foregroundColor: textLight,
       elevation: 0,
       centerTitle: true,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
-      iconTheme: IconThemeData(color: textLight),
-      titleTextStyle: TextStyle(
-        color: textLight,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
-      ),
+      iconTheme: const IconThemeData(color: textLight),
+      titleTextStyle: GoogleFonts.inter(color: textLight, fontSize: 16, fontWeight: FontWeight.w700),
     ),
     cardTheme: CardThemeData(
       color: surfaceLight,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: borderLight, width: 1),
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: borderLight),
       ),
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: primaryDark,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: cardLight,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: borderLight)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: borderLight)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: primaryDark, width: 2)),
-      hintStyle: const TextStyle(color: textSubLight),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
+    elevatedButtonTheme: _elevatedBtn(accent),
+    inputDecorationTheme: _inputTheme(cardLight, borderLight),
     dividerTheme: const DividerThemeData(color: borderLight, thickness: 1),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primaryDark : textSubLight),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primaryDark.withOpacity(0.4) : borderLight),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : Colors.grey),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withOpacity(0.35) : borderLight),
     ),
-    tabBarTheme: const TabBarThemeData(
-      labelColor: primaryDark,
+    tabBarTheme: TabBarThemeData(
+      labelColor: accent,
       unselectedLabelColor: textSubLight,
-      indicatorColor: primaryDark,
-      labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      indicatorColor: accent,
+      labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
     ),
   );
+}
+
+// ── Theme Mode Provider ────────────────────────────────────────────────────────
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    final prefs = ref.watch(appPreferencesProvider);
+    return prefs.darkMode ? ThemeMode.dark : ThemeMode.light;
+  }
 }

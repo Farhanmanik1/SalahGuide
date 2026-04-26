@@ -337,6 +337,15 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
   void initState() {
     super.initState();
     _fontSize = ref.read(appPreferencesProvider).quranFontSize;
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = ref.read(appPreferencesProvider);
+      final syncRepo = ref.read(syncRepositoryProvider);
+      final updated = await prefs.recordQuranRead();
+      if (updated && syncRepo.isLoggedIn) {
+        await syncRepo.syncQuranStreak(prefs.quranStreak, prefs.lastQuranReadDate);
+      }
+    });
   }
 
   @override
