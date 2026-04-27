@@ -4,75 +4,7 @@
             "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-ur/values-ur.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\8976ac10b2a0e80c48cbf0898c6d5dea\\transformed\\jetified-play-services-basement-18.4.0\\res\\values-ur\\values.xml",
-                    "from": {
-                        "startLines": "4",
-                        "startColumns": "0",
-                        "startOffsets": "195",
-                        "endColumns": "147",
-                        "endOffsets": "342"
-                    },
-                    "to": {
-                        "startLines": "46",
-                        "startColumns": "4",
-                        "startOffsets": "4722",
-                        "endColumns": "151",
-                        "endOffsets": "4869"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\22c56d374f81c361197c4908d0bcb55e\\transformed\\jetified-foundation-release\\res\\values-ur\\values-ur.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,140",
-                        "endColumns": "84,86",
-                        "endOffsets": "135,222"
-                    },
-                    "to": {
-                        "startLines": "129,130",
-                        "startColumns": "4,4",
-                        "startOffsets": "13640,13725",
-                        "endColumns": "84,86",
-                        "endOffsets": "13720,13807"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\11617f1318f2fb3835b876538fb28e03\\transformed\\jetified-play-services-base-18.5.0\\res\\values-ur\\values.xml",
-                    "from": {
-                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
-                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-                        "startOffsets": "193,297,457,579,686,822,945,1053,1153,1301,1407,1575,1699,1841,2006,2065,2128",
-                        "endColumns": "103,159,121,106,135,122,107,99,147,105,167,123,141,164,58,62,83",
-                        "endOffsets": "296,456,578,685,821,944,1052,1152,1300,1406,1574,1698,1840,2005,2064,2127,2211"
-                    },
-                    "to": {
-                        "startLines": "38,39,40,41,42,43,44,45,47,48,49,50,51,52,53,54,55",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "3730,3838,4002,4128,4239,4379,4506,4618,4874,5026,5136,5308,5436,5582,5751,5814,5881",
-                        "endColumns": "107,163,125,110,139,126,111,103,151,109,171,127,145,168,62,66,87",
-                        "endOffsets": "3833,3997,4123,4234,4374,4501,4613,4717,5021,5131,5303,5431,5577,5746,5809,5876,5964"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\91ff854ed7fa743701289d00ac9a60d4\\transformed\\core-1.13.1\\res\\values-ur\\values-ur.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,153,255,357,461,564,662,776",
-                        "endColumns": "97,101,101,103,102,97,113,100",
-                        "endOffsets": "148,250,352,456,559,657,771,872"
-                    },
-                    "to": {
-                        "startLines": "29,30,31,32,33,34,35,125",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "2832,2930,3032,3134,3238,3341,3439,13281",
-                        "endColumns": "97,101,101,103,102,97,113,100",
-                        "endOffsets": "2925,3027,3129,3233,3336,3434,3548,13377"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\f7ea534bfa998c97b28b6d9b0907286f\\transformed\\jetified-material3-release\\res\\values-ur\\values-ur.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\6845ad018da864c6d9a90d023fd3fa73\\transformed\\jetified-material3-release\\res\\values-ur\\values-ur.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -89,24 +21,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\86146d2c4cecb71528e37d5134d212b4\\transformed\\appcompat-1.7.0\\res\\values-ur\\values-ur.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "105,219,325,434,520,624,744,821,896,988,1082,1177,1271,1372,1466,1562,1656,1748,1840,1925,2033,2139,2241,2352,2453,2569,2734,2832",
-                        "endColumns": "113,105,108,85,103,119,76,74,91,93,94,93,100,93,95,93,91,91,84,107,105,101,110,100,115,164,97,85",
-                        "endOffsets": "214,320,429,515,619,739,816,891,983,1077,1172,1266,1367,1461,1557,1651,1743,1835,1920,2028,2134,2236,2347,2448,2564,2729,2827,2913"
-                    },
-                    "to": {
-                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,123",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "105,219,325,434,520,624,744,821,896,988,1082,1177,1271,1372,1466,1562,1656,1748,1840,1925,2033,2139,2241,2352,2453,2569,2734,13120",
-                        "endColumns": "113,105,108,85,103,119,76,74,91,93,94,93,100,93,95,93,91,91,84,107,105,101,110,100,115,164,97,85",
-                        "endOffsets": "214,320,429,515,619,739,816,891,983,1077,1172,1266,1367,1461,1557,1651,1743,1835,1920,2028,2134,2236,2347,2448,2564,2729,2827,13201"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\aa172cc4386720ad8e80c9260033ab85\\transformed\\jetified-ui-release\\res\\values-ur\\values-ur.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\97b0343573bcae6fca4e031ba6521c3c\\transformed\\jetified-ui-release\\res\\values-ur\\values-ur.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -120,6 +35,91 @@
                         "startOffsets": "3553,3647,5969,6059,6156,6244,6325,12644,12732,12818,12885,12952,13035,13206,13382,13457,13523",
                         "endColumns": "93,82,89,96,87,80,92,87,85,66,66,82,84,74,74,65,116",
                         "endOffsets": "3642,3725,6054,6151,6239,6320,6413,12727,12813,12880,12947,13030,13115,13276,13452,13518,13635"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\146ad6bfd4975f878b8c1b8b7ccbc744\\transformed\\jetified-foundation-release\\res\\values-ur\\values-ur.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,140",
+                        "endColumns": "84,86",
+                        "endOffsets": "135,222"
+                    },
+                    "to": {
+                        "startLines": "129,130",
+                        "startColumns": "4,4",
+                        "startOffsets": "13640,13725",
+                        "endColumns": "84,86",
+                        "endOffsets": "13720,13807"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\abd6b68ada92c32a8a45dcec4f0f4a71\\transformed\\jetified-play-services-base-18.5.0\\res\\values-ur\\values.xml",
+                    "from": {
+                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                        "startOffsets": "193,297,457,579,686,822,945,1053,1153,1301,1407,1575,1699,1841,2006,2065,2128",
+                        "endColumns": "103,159,121,106,135,122,107,99,147,105,167,123,141,164,58,62,83",
+                        "endOffsets": "296,456,578,685,821,944,1052,1152,1300,1406,1574,1698,1840,2005,2064,2127,2211"
+                    },
+                    "to": {
+                        "startLines": "38,39,40,41,42,43,44,45,47,48,49,50,51,52,53,54,55",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "3730,3838,4002,4128,4239,4379,4506,4618,4874,5026,5136,5308,5436,5582,5751,5814,5881",
+                        "endColumns": "107,163,125,110,139,126,111,103,151,109,171,127,145,168,62,66,87",
+                        "endOffsets": "3833,3997,4123,4234,4374,4501,4613,4717,5021,5131,5303,5431,5577,5746,5809,5876,5964"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\5053993f1b8dd75a253c47226e49af4a\\transformed\\core-1.13.1\\res\\values-ur\\values-ur.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,153,255,357,461,564,662,776",
+                        "endColumns": "97,101,101,103,102,97,113,100",
+                        "endOffsets": "148,250,352,456,559,657,771,872"
+                    },
+                    "to": {
+                        "startLines": "29,30,31,32,33,34,35,125",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "2832,2930,3032,3134,3238,3341,3439,13281",
+                        "endColumns": "97,101,101,103,102,97,113,100",
+                        "endOffsets": "2925,3027,3129,3233,3336,3434,3548,13377"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\28354a02286490c7b01b92641c22efa4\\transformed\\jetified-play-services-basement-18.4.0\\res\\values-ur\\values.xml",
+                    "from": {
+                        "startLines": "4",
+                        "startColumns": "0",
+                        "startOffsets": "195",
+                        "endColumns": "147",
+                        "endOffsets": "342"
+                    },
+                    "to": {
+                        "startLines": "46",
+                        "startColumns": "4",
+                        "startOffsets": "4722",
+                        "endColumns": "151",
+                        "endOffsets": "4869"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\a274ff57e75d9a55e66eee30cc2e8a1a\\transformed\\appcompat-1.7.0\\res\\values-ur\\values-ur.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "105,219,325,434,520,624,744,821,896,988,1082,1177,1271,1372,1466,1562,1656,1748,1840,1925,2033,2139,2241,2352,2453,2569,2734,2832",
+                        "endColumns": "113,105,108,85,103,119,76,74,91,93,94,93,100,93,95,93,91,91,84,107,105,101,110,100,115,164,97,85",
+                        "endOffsets": "214,320,429,515,619,739,816,891,983,1077,1172,1266,1367,1461,1557,1651,1743,1835,1920,2028,2134,2236,2347,2448,2564,2729,2827,2913"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,123",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "105,219,325,434,520,624,744,821,896,988,1082,1177,1271,1372,1466,1562,1656,1748,1840,1925,2033,2139,2241,2352,2453,2569,2734,13120",
+                        "endColumns": "113,105,108,85,103,119,76,74,91,93,94,93,100,93,95,93,91,91,84,107,105,101,110,100,115,164,97,85",
+                        "endOffsets": "214,320,429,515,619,739,816,891,983,1077,1172,1266,1367,1461,1557,1651,1743,1835,1920,2028,2134,2236,2347,2448,2564,2729,2827,13201"
                     }
                 }
             ]

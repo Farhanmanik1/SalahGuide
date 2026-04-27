@@ -4,7 +4,7 @@
             "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-land/values-land.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\86146d2c4cecb71528e37d5134d212b4\\transformed\\appcompat-1.7.0\\res\\values-land\\values-land.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\a274ff57e75d9a55e66eee30cc2e8a1a\\transformed\\appcompat-1.7.0\\res\\values-land\\values-land.xml",
                     "from": {
                         "startLines": "2,3,4",
                         "startColumns": "4,4,4",

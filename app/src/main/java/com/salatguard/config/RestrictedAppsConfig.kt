@@ -46,6 +46,9 @@ object RestrictedAppsConfig {
         // Dating
         "com.tinder",
         "com.badoo.mobile",
+
+        // Security Bypass Prevention
+        "com.android.settings"             // Prevent user from Force Stopping the app
     )
 
     /**
@@ -83,8 +86,8 @@ object RestrictedAppsConfig {
         "com.sec.android.app.launcher",       // Samsung
         "com.miui.home",                       // Xiaomi
 
-        // Settings (user should always be able to reach settings)
-        "com.android.settings",
+        // Settings (moved to restricted to prevent bypass)
+        // "com.android.settings",
 
         // SalatGuard itself — never cover our own UI
         "com.salatguard",

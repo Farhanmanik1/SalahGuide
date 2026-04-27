@@ -1,6 +1,8 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class AppConstants {
   // ── IslamicAPI ────────────────────────────────────────────────────────────
-  static const String islamicApiKey  = 'DndnZPqMpetrGs2m4k1QYoRZQ01bJPDSGTQgB1wcK0aA9OrI';
+  static String get islamicApiKey => dotenv.env['ISLAMIC_API_KEY'] ?? '';
   static const String islamicApiBase = 'https://api.islamicapi.com/v1';
 
   // ── AlQuran Cloud ─────────────────────────────────────────────────────────

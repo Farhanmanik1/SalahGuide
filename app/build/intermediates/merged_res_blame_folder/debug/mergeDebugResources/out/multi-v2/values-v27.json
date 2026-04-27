@@ -4,7 +4,7 @@
             "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-v27/values-v27.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\6a6b5663219ec9dfbaff36474f6545cf\\transformed\\jetified-core-splashscreen-1.0.1\\res\\values-v27\\values-v27.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\d0661ce193791d738dba50534881f92c\\transformed\\jetified-core-splashscreen-1.0.1\\res\\values-v27\\values-v27.xml",
                     "from": {
                         "startLines": "2,3,4,7",
                         "startColumns": "4,4,4,4",

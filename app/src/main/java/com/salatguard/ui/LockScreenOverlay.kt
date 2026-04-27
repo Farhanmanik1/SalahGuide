@@ -130,7 +130,7 @@ private fun TimerContent(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Your phone is locked. Focus on your prayer.",
+            text = "Your phone is locked. Focus on your prayer.\nآپ کا فون مقفل ہے۔ اپنی نماز پر توجہ دیں۔",
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -155,7 +155,7 @@ private fun TimerContent(
 
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "${prayer.durationMinutes} min lock \u2022 please put your phone aside",
+            text = "${prayer.durationMinutes} min lock \u2022 please put your phone aside\n${prayer.durationMinutes} منٹ کا لاک • براہ کرم اپنا فون ایک طرف رکھ دیں",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -178,7 +178,7 @@ private fun TimerContent(
             )
             Spacer(Modifier.width(4.dp))
             Text(
-                "Urgent \u2014 I must use my phone",
+                "Urgent \u2014 I must use my phone\nمجھے فوری فون استعمال کرنا ہے",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
@@ -219,10 +219,11 @@ private fun OathConfirmationDialog(
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "Before you proceed...",
+                    text = "Before you proceed...\nآگے بڑھنے سے پہلے...",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
 
@@ -233,7 +234,7 @@ private fun OathConfirmationDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "\"I swear to Allah that the work I am doing is important and Namaz can be delayed for it.\"",
+                        text = "\"I swear to Allah that the work I am doing is important and Namaz can be delayed for it.\"\n\n\"میں اللہ کی قسم کھاتا ہوں کہ میں جو کام کر رہا ہوں وہ اہم ہے اور اس کے لیے نماز میں تاخیر کی جا سکتی ہے۔\"",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -244,7 +245,7 @@ private fun OathConfirmationDialog(
 
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Allah is watching. Only proceed if you truly mean this.",
+                    text = "Allah is watching. Only proceed if you truly mean this.\nاللہ دیکھ رہا ہے۔ صرف اس صورت میں آگے بڑھیں اگر آپ واقعی ایسا سمجھتے ہیں۔",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -260,7 +261,7 @@ private fun OathConfirmationDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Go Back to Prayer")
+                        Text("Go Back\nواپس جائیں", textAlign = TextAlign.Center)
                     }
                     Button(
                         onClick = onConfirm,
@@ -269,7 +270,7 @@ private fun OathConfirmationDialog(
                             containerColor = MaterialTheme.colorScheme.error
                         )
                     ) {
-                        Text("I Swear, Proceed")
+                        Text("I Swear\nمیں قسم کھاتا ہوں", textAlign = TextAlign.Center)
                     }
                 }
             }

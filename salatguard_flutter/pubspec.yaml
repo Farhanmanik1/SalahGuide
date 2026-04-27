@@ -50,6 +50,7 @@ dependencies:
   google_fonts: ^6.2.1
   firebase_messaging: ^15.2.10
   flutter_local_notifications: ^21.0.0
+  flutter_dotenv: ^6.0.1
 
 dev_dependencies:
   flutter_test:
@@ -77,6 +78,7 @@ flutter:
   assets:
     - assets/images/
     - assets/hadiths.json
+    - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SalatGuard</string>
+    <string name="app_name">SalahGuard</string>
     <string name="notification_channel_desc">Shows when SalatGuard is actively monitoring prayer times</string>
     <string name="notification_channel_name">Prayer Lock Active</string>
     <string name="notification_text">SalatGuard is protecting your focus</string>

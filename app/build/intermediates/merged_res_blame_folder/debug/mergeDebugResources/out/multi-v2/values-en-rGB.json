@@ -4,7 +4,7 @@
             "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-en-rGB/values-en-rGB.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\aa172cc4386720ad8e80c9260033ab85\\transformed\\jetified-ui-release\\res\\values-en-rGB\\values-en-rGB.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\97b0343573bcae6fca4e031ba6521c3c\\transformed\\jetified-ui-release\\res\\values-en-rGB\\values-en-rGB.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -21,24 +21,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\22c56d374f81c361197c4908d0bcb55e\\transformed\\jetified-foundation-release\\res\\values-en-rGB\\values-en-rGB.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,141",
-                        "endColumns": "85,84",
-                        "endOffsets": "136,221"
-                    },
-                    "to": {
-                        "startLines": "129,130",
-                        "startColumns": "4,4",
-                        "startOffsets": "13257,13343",
-                        "endColumns": "85,84",
-                        "endOffsets": "13338,13423"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\11617f1318f2fb3835b876538fb28e03\\transformed\\jetified-play-services-base-18.5.0\\res\\values-en-rGB\\values.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\abd6b68ada92c32a8a45dcec4f0f4a71\\transformed\\jetified-play-services-base-18.5.0\\res\\values-en-rGB\\values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -55,24 +38,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\8976ac10b2a0e80c48cbf0898c6d5dea\\transformed\\jetified-play-services-basement-18.4.0\\res\\values-en-rGB\\values.xml",
-                    "from": {
-                        "startLines": "4",
-                        "startColumns": "0",
-                        "startOffsets": "199",
-                        "endColumns": "133",
-                        "endOffsets": "332"
-                    },
-                    "to": {
-                        "startLines": "46",
-                        "startColumns": "4",
-                        "startOffsets": "4637",
-                        "endColumns": "137",
-                        "endOffsets": "4770"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\f7ea534bfa998c97b28b6d9b0907286f\\transformed\\jetified-material3-release\\res\\values-en-rGB\\values-en-rGB.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\6845ad018da864c6d9a90d023fd3fa73\\transformed\\jetified-material3-release\\res\\values-en-rGB\\values-en-rGB.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -89,7 +55,24 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\86146d2c4cecb71528e37d5134d212b4\\transformed\\appcompat-1.7.0\\res\\values-en-rGB\\values-en-rGB.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\28354a02286490c7b01b92641c22efa4\\transformed\\jetified-play-services-basement-18.4.0\\res\\values-en-rGB\\values.xml",
+                    "from": {
+                        "startLines": "4",
+                        "startColumns": "0",
+                        "startOffsets": "199",
+                        "endColumns": "133",
+                        "endOffsets": "332"
+                    },
+                    "to": {
+                        "startLines": "46",
+                        "startColumns": "4",
+                        "startOffsets": "4637",
+                        "endColumns": "137",
+                        "endOffsets": "4770"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\a274ff57e75d9a55e66eee30cc2e8a1a\\transformed\\appcompat-1.7.0\\res\\values-en-rGB\\values-en-rGB.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -106,7 +89,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\91ff854ed7fa743701289d00ac9a60d4\\transformed\\core-1.13.1\\res\\values-en-rGB\\values-en-rGB.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\5053993f1b8dd75a253c47226e49af4a\\transformed\\core-1.13.1\\res\\values-en-rGB\\values-en-rGB.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9",
                         "startColumns": "4,4,4,4,4,4,4,4",
@@ -120,6 +103,23 @@
                         "startOffsets": "2762,2858,2960,3059,3158,3262,3365,12892",
                         "endColumns": "95,101,98,98,103,102,115,100",
                         "endOffsets": "2853,2955,3054,3153,3257,3360,3476,12988"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\146ad6bfd4975f878b8c1b8b7ccbc744\\transformed\\jetified-foundation-release\\res\\values-en-rGB\\values-en-rGB.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,141",
+                        "endColumns": "85,84",
+                        "endOffsets": "136,221"
+                    },
+                    "to": {
+                        "startLines": "129,130",
+                        "startColumns": "4,4",
+                        "startOffsets": "13257,13343",
+                        "endColumns": "85,84",
+                        "endOffsets": "13338,13423"
                     }
                 }
             ]

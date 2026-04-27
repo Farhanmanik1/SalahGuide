@@ -4,7 +4,7 @@
             "outputFile": "com.salatguard.app-mergeDebugResources-72:/values-v16/values-v16.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\transforms-4\\86146d2c4cecb71528e37d5134d212b4\\transformed\\appcompat-1.7.0\\res\\values-v16\\values-v16.xml",
+                    "source": "C:\\Users\\FarhanManik\\.gradle\\caches\\8.10.2\\transforms\\a274ff57e75d9a55e66eee30cc2e8a1a\\transformed\\appcompat-1.7.0\\res\\values-v16\\values-v16.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",

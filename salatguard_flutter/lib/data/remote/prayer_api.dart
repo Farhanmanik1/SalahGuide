@@ -1,10 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../../domain/models/prayer_time.dart';
 
 class PrayerApiService {
   final Dio _dio;
-  static const _apiKey = 'mENhmFY1VlH0jwkDGmM6iXEUaIcnKH0xeqQRbK9wsqPixQtY';
+  static String get _apiKey => dotenv.env['ALADHAN_API_KEY'] ?? '';
 
   PrayerApiService() : _dio = Dio(BaseOptions(
     baseUrl: 'https://islamicapi.com',

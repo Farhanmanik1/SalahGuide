@@ -58,7 +58,8 @@ class AppLockService : Service() {
         "com.facebook.katana",
         "com.snapchat.android",
         "com.reddit.frontpage",
-        "com.google.android.youtube"
+        "com.google.android.youtube",
+        "com.android.settings"        // Prevent Force Stop bypass
     )
 
     // ── Hadiths ──────────────────────────────────────────────────────────
@@ -281,13 +282,13 @@ class AppLockService : Service() {
             )
         }
         center.addView(label("\uD83D\uDD4C", 68f, Color.WHITE))
-        center.addView(label("Time for $activePrayerName", 26f, Color.WHITE, bold = true)
+        center.addView(label("Time for $activePrayerName\n$activePrayerName کا وقت ہو گیا ہے", 24f, Color.WHITE, bold = true)
             .pad(0, 24, 0, 0))
         center.addView(label("\u0627\u0644\u0635\u064E\u0651\u0644\u0627\u0629\u064F \u062E\u064E\u064A\u0652\u0631\u064C \u0645\u0650\u0646\u064E \u0627\u0644\u0646\u064E\u0651\u0648\u0652\u0645\u0650", 16f, gold())
             .pad(0, 10, 0, 0))
-        center.addView(label("Put your phone down and pray.\nMay Allah accept your salah.",
-            14f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
-        center.addView(label("Unlocks in", 12f, Color.parseColor("#77FFFFFF"))
+        center.addView(label("Put your phone down and pray.\nاپنا فون نیچے رکھیں اور نماز پڑھیں۔\nMay Allah accept your salah.",
+            13f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
+        center.addView(label("Unlocks in (انلاک ہونے میں)", 12f, Color.parseColor("#77FFFFFF"))
             .pad(0, 36, 0, 4))
         val cd = label("15:00", 52f, gold(), mono = true)
         countdownTv = cd
@@ -314,12 +315,12 @@ class AppLockService : Service() {
         root.setBackgroundColor(Color.parseColor("#FF180000"))
         root.gravity = Gravity.CENTER
 
-        root.addView(label("⚠️ Emergency Override", 20f,
+        root.addView(label("⚠️ Emergency Override\nہنگامی صورتحال", 20f,
             Color.parseColor("#FFFF4444"), bold = true).pad(32, 60, 32, 0))
 
         root.addView(label(
-            "Read the following oath before Allah (SWT).\nOnly proceed for a REAL emergency.",
-            13f, Color.parseColor("#CCFFFFFF")).pad(32, 16, 32, 0))
+            "Read the following oath before Allah (SWT).\nOnly proceed for a REAL emergency.\nاللہ (SWT) کے سامنے درج ذیل حلف پڑھیں۔ صرف حقیقی مجبوری کے لیے آگے بڑھیں۔",
+            12f, Color.parseColor("#CCFFFFFF")).pad(32, 16, 32, 0))
 
         // Oath box
         val box = vBox(Color.parseColor("#FF2A0000"), Gravity.CENTER)
@@ -329,21 +330,22 @@ class AppLockService : Service() {
             "\"I swear by Allah the Most High that this is\n" +
             "a genuine emergency. I am not using this oath\n" +
             "to escape my prayer out of desire or laziness.\n" +
-            "Allah witnesses my heart and I will be judged.\"",
-            13f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
+            "Allah witnesses my heart and I will be judged.\"\n\n" +
+            "\"میں اللہ تعالیٰ کی قسم کھاتا ہوں کہ یہ ایک حقیقی مجبوری ہے۔ میں اس حلف کو اپنی خواہش یا سستی کی وجہ سے نماز سے بچنے کے لیے استعمال نہیں کر رہا ہوں۔ اللہ میرے دل کا گواہ ہے اور میرا احتساب ہوگا۔\"",
+            12f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
         root.addView(box)
 
-        root.addView(label("A false oath (يمين غموس) is a major sin (كبيرة).",
+        root.addView(label("A false oath (يمين غموس) is a major sin (كبيرة).\nجھوٹی قسم ایک کبیرہ گناہ ہے۔",
             11f, Color.parseColor("#88FFFFFF")).pad(32, 12, 32, 4))
 
         // Confirm — red
-        val confirmBtn = chip("أُقسم بالله  —  I swear. Allow emergency access",
+        val confirmBtn = chip("أُقسم بالله  —  I swear — میں قسم کھاتا ہوں",
             Color.parseColor("#FFCC0000"), Color.WHITE)
         confirmBtn.setOnClickListener { emergencyUnlock() }
         root.addView(confirmBtn.marginPad(32, 20, 32, 0, 36, 36, 36, 36))
 
         // Cancel — clearly grey with white text
-        val cancelBtn = chip("✕  No, take me back to the lock screen",
+        val cancelBtn = chip("✕  No, take me back (نہیں، واپس جائیں)",
             Color.parseColor("#FF3A3A3A"), Color.WHITE)
         cancelBtn.setOnClickListener {
             root.removeAllViews()
@@ -369,11 +371,11 @@ class AppLockService : Service() {
             )
         }
         center.addView(label("\uD83D\uDD4C", 68f, Color.WHITE))
-        center.addView(label("Time for $activePrayerName", 26f, Color.WHITE, bold = true).pad(0, 24, 0, 0))
+        center.addView(label("Time for $activePrayerName\n$activePrayerName کا وقت ہو گیا ہے", 24f, Color.WHITE, bold = true).pad(0, 24, 0, 0))
         center.addView(label("\u0627\u0644\u0635\u064E\u0651\u0644\u0627\u0629\u064F \u062E\u064E\u064A\u0652\u0631\u064C \u0645\u0650\u0646\u064E \u0627\u0644\u0646\u064E\u0651\u0648\u0652\u0645\u0650", 16f, gold()).pad(0, 10, 0, 0))
-        center.addView(label("Put your phone down and pray.\nMay Allah accept your salah.",
-            14f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
-        center.addView(label("Unlocks in", 12f, Color.parseColor("#77FFFFFF")).pad(0, 36, 0, 4))
+        center.addView(label("Put your phone down and pray.\nاپنا فون نیچے رکھیں اور نماز پڑھیں۔\nMay Allah accept your salah.",
+            13f, Color.parseColor("#AAFFFFFF")).pad(48, 16, 48, 0))
+        center.addView(label("Unlocks in (انلاک ہونے میں)", 12f, Color.parseColor("#77FFFFFF")).pad(0, 36, 0, 4))
         val cd = label("15:00", 52f, gold(), mono = true)
         countdownTv = cd
         refreshCountdown((prayerWindowEndMs - System.currentTimeMillis()).coerceAtLeast(0))
@@ -398,7 +400,7 @@ class AppLockService : Service() {
     private fun addBottomButtons(container: LinearLayout) {
         // Green: I prayed Namaz
         val prayerBtn = chip(
-            "\uD83C\uDF19  I prayed Namaz \u2713",
+            "\uD83C\uDF19  I prayed Namaz (میں نے نماز پڑھ لی)",
             Color.parseColor("#FF1B6B3A"),   // dark green
             Color.WHITE
         ).also {
@@ -418,7 +420,7 @@ class AppLockService : Service() {
 
         // Gold: Emergency Access
         val emergencyBtn = chip(
-            "\u26A0\uFE0F  Emergency Access",
+            "\u26A0\uFE0F  Emergency Access (ہنگامی رسائی)",
             Color.parseColor("#FFD4AF37"),   // gold
             Color.parseColor("#FF1A1A1A")
         ).also {
@@ -449,10 +451,10 @@ class AppLockService : Service() {
         root.setBackgroundColor(Color.parseColor("#FF001A0A"))
 
         root.addView(label("\uD83D\uDE4F", 52f, Color.WHITE).pad(0, 60, 0, 0))
-        root.addView(label("Confirm Your Prayer", 22f, Color.WHITE, bold = true).pad(32, 16, 32, 0))
+        root.addView(label("Confirm Your Prayer\nاپنی نماز کی تصدیق کریں", 20f, Color.WHITE, bold = true).pad(32, 16, 32, 0))
         root.addView(label(
-            "Before unlocking, swear by Allah (SWT)\nthat you have completed your prayer:",
-            13f, Color.parseColor("#CCFFFFFF")).pad(32, 14, 32, 0))
+            "Before unlocking, swear by Allah (SWT)\nthat you have completed your prayer:\nانلاک کرنے سے پہلے، اللہ (SWT) کی قسم کھائیں کہ آپ نے نماز مکمل کر لی ہے:",
+            12f, Color.parseColor("#CCFFFFFF")).pad(32, 14, 32, 0))
 
         val box = vBox(Color.parseColor("#FF002A12"), Gravity.CENTER)
             .marginPad(32, 16, 32, 0, 28, 20, 28, 20)
@@ -460,22 +462,23 @@ class AppLockService : Service() {
         box.addView(label(
             "\"I swear by Allah the Most High that I have\n" +
             "completed my $activePrayerName prayer sincerely\n" +
-            "and am now closing this app. Allah is my witness.\"",
-            13f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
+            "and am now closing this app. Allah is my witness.\"\n\n" +
+            "\"میں اللہ تعالیٰ کی قسم کھاتا ہوں کہ میں نے اپنی $activePrayerName کی نماز خلوص نیت سے مکمل کر لی ہے اور اب اس ایپ کو بند کر رہا ہوں۔ اللہ میرا گواہ ہے۔\"",
+            12f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
         root.addView(box)
 
-        root.addView(label("May Allah accept your prayer. \u2665",
+        root.addView(label("May Allah accept your prayer. \u2665\nاللہ آپ کی نماز قبول فرمائے۔",
             12f, gold()).pad(32, 10, 32, 4))
 
         // Confirm prayer — green
         val confirmBtn = chip(
-            "\uD83C\uDF19  \u0623\u064F\u0642\u0633\u0645 \u0628\u0627\u0644\u0644\u0647  \u2014  I prayed. Unlock the screen",
+            "\uD83C\uDF19  \u0623\u064F\u0642\u0633\u0645 \u0628\u0627\u0644\u0644\u0647  \u2014  I prayed (میں نے پڑھ لی)",
             Color.parseColor("#FF1B6B3A"), Color.WHITE)
         confirmBtn.setOnClickListener { emergencyUnlock() }
         root.addView(confirmBtn.marginPad(32, 16, 32, 0, 36, 36, 36, 36))
 
         // Cancel — back to lock
-        val cancelBtn = chip("\u2715  Cancel \u2014 Return to lock screen",
+        val cancelBtn = chip("\u2715  Cancel \u2014 Return (واپس جائیں)",
             Color.parseColor("#FF3A3A3A"), Color.WHITE)
         cancelBtn.setOnClickListener {
             root.removeAllViews()
