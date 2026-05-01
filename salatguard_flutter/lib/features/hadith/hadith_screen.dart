@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../data/remote/hadith_api.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../services/ad_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN HADITH HUB SCREEN
@@ -68,8 +70,8 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
                     child: Chip(
                       avatar: const Icon(Icons.offline_pin_rounded, color: Colors.green, size: 16),
                       label: const Text('Offline', style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.w700)),
-                      backgroundColor: Colors.green.withOpacity(0.12),
-                      side: BorderSide(color: Colors.green.withOpacity(0.3)),
+                      backgroundColor: Colors.green.withAlpha(31),
+                      side: BorderSide(color: Colors.green.withAlpha(76)),
                     ),
                   );
                 }
@@ -126,13 +128,13 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? c : c.withOpacity(0.1),
+                    color: isSelected ? c : c.withAlpha(25),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: isSelected ? c : c.withOpacity(0.3)),
+                    border: Border.all(color: isSelected ? c : c.withAlpha(76)),
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(e.value['name'] as String, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isSelected ? Colors.white : c)),
-                    Text('${(e.value['total'] as int).toString()} hadiths', style: TextStyle(fontSize: 9, color: isSelected ? Colors.white70 : c.withOpacity(0.7))),
+                    Text('${(e.value['total'] as int).toString()} hadiths', style: TextStyle(fontSize: 9, color: isSelected ? Colors.white70 : c.withAlpha(178))),
                   ]),
                 ),
               );
@@ -147,7 +149,8 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
             controller: _searchCtrl,
             onChanged: (v) => setState(() => _search = v.toLowerCase()),
             decoration: InputDecoration(
-              hintText: 'Search in ${col['name']}…',
+              // (#62) Updated hint text to clarify it only filters the current page
+              hintText: 'Filter current page in ${col['name']}…',
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _search.isNotEmpty ? IconButton(icon: const Icon(Icons.clear_rounded, size: 18), onPressed: () { _searchCtrl.clear(); setState(() => _search = ''); }) : null,
               filled: true,
@@ -196,7 +199,7 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(color: colColor.withOpacity(0.1), borderRadius: BorderRadius.circular(20), border: Border.all(color: colColor.withOpacity(0.3))),
+              decoration: BoxDecoration(color: colColor.withAlpha(25), borderRadius: BorderRadius.circular(20), border: Border.all(color: colColor.withAlpha(76))),
               child: Text('Page $_page / ${((total / 25).ceil())}', style: TextStyle(color: colColor, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
             const Spacer(),
@@ -206,6 +209,7 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
           ]),
         ),
       ]),
+      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }
@@ -231,7 +235,7 @@ class _HadithCard extends StatelessWidget {
         Row(children: [
           Container(
             width: 36, height: 36,
-            decoration: BoxDecoration(color: colColor.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: colColor.withAlpha(31), borderRadius: BorderRadius.circular(10)),
             child: Center(child: Text('${h.id}', style: TextStyle(color: colColor, fontWeight: FontWeight.w900, fontSize: 12))),
           ),
           const SizedBox(width: 10),
@@ -249,7 +253,7 @@ class _HadithCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: BoxDecoration(
-              color: colColor.withOpacity(0.06),
+              color: colColor.withAlpha(15),
               borderRadius: BorderRadius.circular(10),
               border: Border(left: BorderSide(color: colColor, width: 3)),
             ),
@@ -273,9 +277,9 @@ class _PagBtn extends StatelessWidget {
     child: Container(
       width: 36, height: 36,
       decoration: BoxDecoration(
-        color: enabled ? color.withOpacity(0.12) : Colors.transparent,
+        color: enabled ? color.withAlpha(31) : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: enabled ? color.withOpacity(0.3) : Colors.grey.withOpacity(0.2)),
+        border: Border.all(color: enabled ? color.withAlpha(76) : Colors.grey.withAlpha(51)),
       ),
       child: Icon(icon, size: 20, color: enabled ? color : Colors.grey),
     ),
@@ -300,43 +304,60 @@ class HadithDetailScreen extends ConsumerWidget {
         leading: BackButton(onPressed: () => context.pop()),
         title: const Text('Hadith'),
         actions: [
-          async.when(
-            loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-            data: (h) {
-              final parts = id.split(':');
-              final col = parts[0];
-              final hid = int.tryParse(parts[1]) ?? 0;
-              final bookmarkState = ref.watch(hadithBookmarkStateProvider((collection: col, id: hid)));
-              final isBookmarked = bookmarkState.value ?? false;
-              return IconButton(
-                icon: Icon(
-                  isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                  color: AppTheme.gold,
-                ),
-                onPressed: () async {
-                  final sync = ref.read(syncRepositoryProvider);
-                  if (!sync.isLoggedIn) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Sign in to bookmark hadiths'), backgroundColor: AppTheme.primaryDark));
-                    return;
-                  }
-                  if (isBookmarked) {
-                    await sync.removeHadithBookmark(col, hid);
-                  } else {
-                    await sync.addHadithBookmark(col, hid);
-                  }
-                  ref.invalidate(hadithBookmarkStateProvider((collection: col, id: hid)));
-                },
-              );
-            },
-          ),
+          Builder(builder: (context) {
+            return async.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+              data: (h) {
+                final parts = id.split(':');
+                final col = parts[0];
+                final hid = int.tryParse(parts[1]) ?? 0;
+                final bookmarkState = ref.watch(hadithBookmarkStateProvider((collection: col, id: hid)));
+                final isBookmarked = bookmarkState.value ?? false;
+                return Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                        color: AppTheme.gold,
+                      ),
+                      onPressed: () async {
+                        final sync = ref.read(syncRepositoryProvider);
+                        if (!sync.isLoggedIn) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Sign in to bookmark hadiths'), backgroundColor: AppTheme.primaryDark));
+                          return;
+                        }
+                        if (isBookmarked) {
+                          await sync.removeHadithBookmark(col, hid);
+                        } else {
+                          await sync.addHadithBookmark(col, hid);
+                        }
+                        ref.invalidate(hadithBookmarkStateProvider((collection: col, id: hid)));
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.share_rounded, color: AppTheme.gold),
+                      onPressed: () {
+                        final text = '${h.arabic.isNotEmpty ? h.arabic + '\n\n' : ''}${h.english}\n\n— ${kCollections[h.collection]?['name']} ${h.refno}';
+                        Clipboard.setData(ClipboardData(text: text));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Hadith copied to clipboard'), backgroundColor: AppTheme.primaryDark),
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
+            );
+          }),
         ],
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.gold)),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (h) {
+          final col = h.collection;
           final colColor = Color(kCollections[h.collection]?['color'] as int? ?? 0xFF4CAF50);
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -345,19 +366,21 @@ class HadithDetailScreen extends ConsumerWidget {
               Row(children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: colColor.withOpacity(0.12), borderRadius: BorderRadius.circular(20), border: Border.all(color: colColor.withOpacity(0.3))),
+                  decoration: BoxDecoration(color: colColor.withAlpha(31), borderRadius: BorderRadius.circular(20), border: Border.all(color: colColor.withAlpha(76))),
                   child: Text(h.book, style: TextStyle(color: colColor, fontWeight: FontWeight.w700, fontSize: 12)),
                 ),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.green.withOpacity(0.12), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.green.withOpacity(0.3))),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.verified_rounded, color: Colors.green, size: 13),
-                    SizedBox(width: 4),
-                    Text('Authentic', style: TextStyle(color: Colors.green, fontWeight: FontWeight.w700, fontSize: 11)),
-                  ]),
-                ),
+                // (#60) Only Bukhari and Muslim are guaranteed fully authentic (Sahih)
+                if (col == 'bukhari' || col == 'muslim')
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.green.withAlpha(31), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.green.withAlpha(76))),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.verified_rounded, color: Colors.green, size: 13),
+                      SizedBox(width: 4),
+                      Text('Authentic', style: TextStyle(color: Colors.green, fontWeight: FontWeight.w700, fontSize: 11)),
+                    ]),
+                  ),
               ]),
               const SizedBox(height: 12),
               if (h.chapter.isNotEmpty) Text(h.chapter, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight, fontStyle: FontStyle.italic)),
@@ -370,11 +393,11 @@ class HadithDetailScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [colColor.withOpacity(isDark ? 0.4 : 0.7), AppTheme.primaryDark.withOpacity(0.85)],
+                    colors: [colColor.withAlpha(isDark ? 102 : 178), AppTheme.primaryDark.withAlpha(216)],
                     begin: Alignment.topLeft, end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: colColor.withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))],
+                  boxShadow: [BoxShadow(color: colColor.withAlpha(64), blurRadius: 12, offset: const Offset(0, 4))],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('NARRATED BY', style: TextStyle(fontSize: 10, color: Colors.white70, fontWeight: FontWeight.w800, letterSpacing: 1)),
@@ -395,6 +418,14 @@ class HadithDetailScreen extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('HADITH', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: AppTheme.gold)),
                   const SizedBox(height: 10),
+                  // (#64) Display Arabic text
+                  if (h.arabic.isNotEmpty) ...[
+                    Text(h.arabic,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 22, height: 2.0, color: isDark ? AppTheme.textDark : AppTheme.textLight)),
+                    Divider(color: isDark ? AppTheme.borderDark : AppTheme.borderLight, height: 32),
+                  ],
                   Text(h.english, style: TextStyle(fontSize: 16, height: 1.75, color: isDark ? AppTheme.textDark : AppTheme.textLight)),
                 ]),
               ),
@@ -403,6 +434,7 @@ class HadithDetailScreen extends ConsumerWidget {
           );
         },
       ),
+      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }

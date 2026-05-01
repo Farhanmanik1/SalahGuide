@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.11.5
+  sdk: ">=3.10.0 <4.0.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -51,6 +51,18 @@ dependencies:
   firebase_messaging: ^15.2.10
   flutter_local_notifications: ^21.0.0
   flutter_dotenv: ^6.0.1
+  flutter_launcher_icons: ^0.14.4
+  flutter_compass: ^0.8.0
+  intl: ^0.19.0
+  uuid: ^4.0.0
+  installed_apps: ^2.1.1
+  in_app_purchase: ^3.2.0
+  url_launcher: ^6.3.1
+  package_info_plus: ^8.1.3
+  google_mobile_ads: ^8.0.0
+  video_player: ^2.11.1
+  syncfusion_flutter_pdfviewer: ^33.2.4
+  crypto: ^3.0.7
 
 dev_dependencies:
   flutter_test:
@@ -78,7 +90,7 @@ flutter:
   assets:
     - assets/images/
     - assets/hadiths.json
-    - .env
+    - assets/icon.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

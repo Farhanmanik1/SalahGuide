@@ -5,7 +5,7 @@ package com.salatguard.domain.model
  *
  * Transitions:
  *   Idle ──(Azan fires)──► Locked
- *   Locked ──(mat verified)──► TimerRunning
+ *   Locked ──(timer starts)──► TimerRunning
  *   TimerRunning ──(countdown = 0)──► Idle
  *   Locked ──(emergency bypass)──► Idle
  */
@@ -16,14 +16,12 @@ sealed class LockState {
 
     /**
      * A prayer lock is active. The overlay is visible.
-     * The user has NOT yet verified their prayer mat.
+     * The countdown timer will start immediately.
      *
-     * @param prayer          The prayer that triggered the lock.
-     * @param verificationError  Set when ML inference rejected the mat — show error UI.
+     * @param prayer The prayer that triggered the lock.
      */
     data class Locked(
-        val prayer: PrayerName,
-        val verificationError: String? = null
+        val prayer: PrayerName
     ) : LockState()
 
     /**

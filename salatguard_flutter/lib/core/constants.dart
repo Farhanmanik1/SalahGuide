@@ -10,6 +10,9 @@ class AppConstants {
   static const String quranArabic    = 'quran-uthmani';
   static const String quranTranslation = 'en.ahmedraza';  // Kanzul Iman — Ahle Sunnat
 
+  // ── Aladhan Prayer Times API ───────────────────────────────────────────────
+  static const String prayerApiBase  = 'https://api.aladhan.com/v1';
+
   // ── DB ────────────────────────────────────────────────────────────────────
   static const String dbName    = 'salatguard.db';
   static const int    dbVersion = 2;

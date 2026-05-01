@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isFamilyMember(familyId) {
+      let family = get(/databases/$(database)/documents/families/$(familyId));
+      return isAuthenticated() &&
+             request.auth.uid in family.data.memberIds;
+    }
+
+    // Users collection - only access own data
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Blocked apps subcollection
+      match /blocked_apps/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Activities subcollection
+      match /activities/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Families collection - only family members can access
+    match /families/{familyId} {
+      allow read: if isFamilyMember(familyId);
+
+      // Owner can write (manage members)
+      allow write: if isAuthenticated() &&
+                      resource.data.ownerId == request.auth.uid;
+
+      // Create new family
+      allow create: if isAuthenticated() &&
+                       request.resource.data.ownerId == request.auth.uid;
+    }
+
+    // Subscriptions collection - only user can access own
+    match /subscriptions/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) ||
+                      // Allow backend to update on purchases
+                      request.auth.token.admin == true;
+    }
+
+    // Public config (read-only)
+    match /config/{document=**} {
+      allow read: if isAuthenticated();
+      allow write: if request.auth.token.admin == true;
+    }
+
+    // Deny all other access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

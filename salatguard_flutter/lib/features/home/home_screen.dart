@@ -11,6 +11,11 @@ import '../../data/local/preferences.dart';
 import '../../domain/models/prayer_time.dart';
 import '../../features/lock/prayer_lock_service.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../data/repositories/app_blocking_repository.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/user_repository.dart';
+
+import '../../services/ad_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -35,10 +40,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _runPermissionSetup();
       _syncStreak();
+      _startLockService(); // Seed native service initially
     });
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
+  }
+
+
+
+  void _startLockService() async {
+    if (!mounted || _coords == null) return;
+    try {
+      final uid = await ref.read(userIdProvider.future);
+      if (uid.isEmpty) return;
+
+      final pt = await ref.read(prayerTimesProvider(_coords!).future);
+      final apps = await ref.read(blockedAppsProvider(uid).future);
+      final fullLock = await ref.read(fullPhoneLockStatusProvider(uid).future);
+
+      final prefs = ref.read(appPreferencesProvider);
+      await ref.read(prayerLockServiceProvider).start(
+        prefs: prefs,
+        fajr: pt.fajr,
+        dhuhr: pt.dhuhr,
+        asr: pt.asr,
+        maghrib: pt.maghrib,
+        isha: pt.isha,
+        blockedApps: apps.map((a) => a.packageName).toList(),
+        fullPhoneLock: fullLock,
+      );
+    } catch (e) {
+      debugPrint('Error starting prayer lock service: $e');
+    }
   }
 
   Future<void> _syncStreak() async {
@@ -56,7 +90,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           if (mounted) setState(() {});
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Error syncing streak: $e');
+    }
   }
 
   @override
@@ -76,8 +112,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Future<void> _runPermissionSetup() async {
     if (!mounted) return;
     bool hasUsage = false, hasOverlay = false;
-    try { hasUsage  = await _channel.invokeMethod('checkUsagePermission'); } catch (_) {}
-    try { hasOverlay = await _channel.invokeMethod('checkOverlayPermission'); } catch (_) {}
+    try { hasUsage  = await _channel.invokeMethod('checkUsagePermission'); } catch (e) { debugPrint('Usage check err: $e'); }
+    try { hasOverlay = await _channel.invokeMethod('checkOverlayPermission'); } catch (e) { debugPrint('Overlay check err: $e'); }
     if (!hasUsage || !hasOverlay) {
       if (!mounted) return;
       await _showPermissionDialog(hasUsage: hasUsage, hasOverlay: hasOverlay);
@@ -89,8 +125,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       builder: (ctx) => _PermissionSetupDialog(hasUsage: hasUsage, hasOverlay: hasOverlay, channel: _channel));
     if (mounted) {
       bool u = false, o = false;
-      try { u = await _channel.invokeMethod('checkUsagePermission'); } catch (_) {}
-      try { o = await _channel.invokeMethod('checkOverlayPermission'); } catch (_) {}
+      try { u = await _channel.invokeMethod('checkUsagePermission'); } catch (e) { debugPrint('Usage check err: $e'); }
+      try { o = await _channel.invokeMethod('checkOverlayPermission'); } catch (e) { debugPrint('Overlay check err: $e'); }
       if (u && o) _permissionsChecked = true;
     }
   }
@@ -104,6 +140,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       if (perm == LocationPermission.deniedForever) { setState(() => _locationError = 'Location permission denied'); return; }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.low);
       setState(() => _coords = (pos.latitude, pos.longitude));
+      // Seed the native service now that we have coordinates
+      _startLockService();
     } catch (e) { setState(() => _locationError = '$e'); }
   }
 
@@ -111,9 +149,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final userIdAsync = ref.watch(userIdProvider);
+    final uid = userIdAsync.value;
+    if (uid != null && uid.isNotEmpty) {
+      ref.listen(blockedAppsProvider(uid), (_, __) => _startLockService());
+      ref.listen(fullPhoneLockStatusProvider(uid), (_, __) => _startLockService());
+      if (_coords != null) {
+        ref.listen(prayerTimesProvider(_coords!), (_, __) => _startLockService());
+      }
+    }
+
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
           // ── Flat AppBar ─────────────────────────────────────────────────
           SliverAppBar(
             pinned: true,
@@ -131,9 +182,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: AppTheme.accent.withOpacity(0.15),
+                      color: AppTheme.accent.withAlpha(38),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.accent.withOpacity(0.3)),
+                      border: Border.all(color: AppTheme.accent.withAlpha(76)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -182,7 +233,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           ),
         ],
       ),
-    );
+    ),
+    const BannerAdWidget(),
+  ],
+),
+);
   }
 
   Widget _featureGrid(BuildContext context, bool isDark) {
@@ -275,17 +330,14 @@ class _PrayerHeroCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (locationError != null) return _ErrorCard(message: locationError!, onRetry: onRetry, isDark: isDark);
     if (coords == null) return _LoadingCard(isDark: isDark);
+
     final timesAsync = ref.watch(prayerTimesProvider(coords!));
+    final authState = ref.watch(authStateProvider);
+
     return timesAsync.when(
       loading: () => _LoadingCard(isDark: isDark),
       error: (_, __) => _ErrorCard(message: 'Failed to load prayer times', onRetry: onRetry, isDark: isDark),
-      data: (pt) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final prefs = ref.read(appPreferencesProvider);
-          ref.read(prayerLockServiceProvider).start(prefs: prefs, fajr: pt.fajr, dhuhr: pt.dhuhr, asr: pt.asr, maghrib: pt.maghrib, isha: pt.isha);
-        });
-        return _PrayerCard(pt: pt, now: now, isDark: isDark);
-      },
+      data: (pt) => _PrayerCard(pt: pt, now: now, isDark: isDark),
     );
   }
 }
@@ -455,7 +507,9 @@ class _PermissionSetupDialogState extends State<_PermissionSetupDialog> with Wid
         setState(() { _hasUsage = u; _hasOverlay = o; });
         if (u && o) Navigator.of(context).pop();
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Permission recheck error: $e');
+    }
   }
 
   @override
@@ -511,7 +565,7 @@ class _PermRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.surfaceDark : AppTheme.bgLight,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: granted ? AppTheme.accent.withOpacity(0.5) : (isDark ? AppTheme.borderDark : AppTheme.borderLight)),
+        border: Border.all(color: granted ? AppTheme.accent.withAlpha(127) : (isDark ? AppTheme.borderDark : AppTheme.borderLight)),
       ),
       child: Row(children: [
         Icon(icon, color: granted ? AppTheme.success : AppTheme.accent, size: 20),

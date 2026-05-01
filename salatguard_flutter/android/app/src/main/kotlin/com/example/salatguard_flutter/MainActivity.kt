@@ -25,21 +25,30 @@ class MainActivity : FlutterActivity() {
         methodChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "startService" -> {
-                    val args = call.arguments as? Map<String, String> ?: emptyMap()
+                    val args = call.arguments as? Map<String, Any> ?: emptyMap()
                     val intent = Intent(this, AppLockService::class.java).apply {
                         action = AppLockService.ACTION_START
-                        putExtra("fajr", args["fajr"])
-                        putExtra("dhuhr", args["dhuhr"])
-                        putExtra("asr", args["asr"])
-                        putExtra("maghrib", args["maghrib"])
-                        putExtra("isha", args["isha"])
+                        putExtra("fajr", args["fajr"] as? String)
+                        putExtra("dhuhr", args["dhuhr"] as? String)
+                        putExtra("asr", args["asr"] as? String)
+                        putExtra("maghrib", args["maghrib"] as? String)
+                        putExtra("isha", args["isha"] as? String)
+                        
+                        val blockedAppsList = args["blockedApps"] as? List<*>
+                        if (blockedAppsList != null) {
+                            val stringList = ArrayList(blockedAppsList.filterIsInstance<String>())
+                            putStringArrayListExtra("blockedApps", stringList)
+                        }
+                        
+                        val isFullPhoneLock = args["fullPhoneLock"] as? Boolean ?: false
+                        putExtra("fullPhoneLock", isFullPhoneLock)
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         startForegroundService(intent)
                     } else {
                         startService(intent)
                     }
-                    result.success(null)
+                    result.success(true)
                 }
                 "stopService" -> {
                     val intent = Intent(this, AppLockService::class.java).apply {

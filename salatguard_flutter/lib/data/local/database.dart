@@ -154,6 +154,14 @@ class AppDatabase {
     final db = await database;
     await db.delete('hadith_cache', where: 'collection = ?', whereArgs: [collection]);
   }
+
+  /// (#73) Clear all data on logout
+  Future<void> clearAllData() async {
+    final db = await database;
+    await db.delete('prayer_times');
+    await db.delete('quran_cache');
+    await db.delete('hadith_cache');
+  }
 }
 
 

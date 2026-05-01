@@ -92,7 +92,7 @@ class _NamazGuideScreenState extends State<NamazGuideScreen>
               width: i == _step ? 12 : 8, height: i == _step ? 12 : 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: i == _step ? AppTheme.primaryDark : AppTheme.primaryDark.withOpacity(0.25),
+                color: i == _step ? AppTheme.primaryDark : AppTheme.primaryDark.withAlpha(64),
               ),
             ),
           ),
@@ -251,7 +251,7 @@ class _NamazGuideScreenState extends State<NamazGuideScreen>
             child: Image.asset('assets/images/${q.imageName}${!_isMale ? '_female' : ''}.png',
                 height: 200, width: double.infinity, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => Container(
-                  height: 200, color: AppTheme.primaryDark.withOpacity(0.1),
+                  height: 200, color: AppTheme.primaryDark.withAlpha(25),
                   child: Center(child: Text(q.arabicName, style: const TextStyle(fontSize: 28, color: AppTheme.primaryDark))),
                 )),
           ),
@@ -321,9 +321,13 @@ class _StepCard extends StatelessWidget {
                 height: compact ? 160 : 250, width: double.infinity, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => Container(
                   height: compact ? 160 : 250,
-                  color: AppTheme.primaryDark.withOpacity(0.1),
-                  child: Center(child: Text(step.arabicName,
-                      style: const TextStyle(fontSize: 32, color: AppTheme.primaryDark))),
+                  color: AppTheme.primaryDark.withAlpha(25),
+                  child: Center(
+                    // (#95) Don't show Arabic text in quiz mode as it gives away the answer
+                    child: compact 
+                        ? const Icon(Icons.image_not_supported, size: 48, color: AppTheme.primaryDark)
+                        : Text(step.arabicName, style: const TextStyle(fontSize: 32, color: AppTheme.primaryDark)),
+                  ),
                 )),
           ),
         ),
@@ -346,7 +350,7 @@ class _StepCard extends StatelessWidget {
             ])),
           ),
           const SizedBox(height: 8),
-          Card(color: AppTheme.primaryDark.withOpacity(0.06),
+          Card(color: AppTheme.primaryDark.withAlpha(15),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
               Align(alignment: Alignment.centerRight,

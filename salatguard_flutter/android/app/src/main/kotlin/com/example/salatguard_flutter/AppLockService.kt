@@ -50,16 +50,25 @@ class AppLockService : Service() {
     private var snoozedUntilMs: Long = 0   // After oath unlock, don't re-lock until this time
 
     // ── Restricted apps ───────────────────────────────────────────────────
-    private val restrictedApps = setOf(
-        "com.instagram.android",
-        "com.zhiliaoapp.musically",   // TikTok
-        "com.ss.android.ugc.trill",   // TikTok alt
-        "com.twitter.android",
-        "com.facebook.katana",
-        "com.snapchat.android",
-        "com.reddit.frontpage",
-        "com.google.android.youtube",
-        "com.android.settings"        // Prevent Force Stop bypass
+    private var restrictedApps = emptySet<String>()
+    private var fullPhoneLock = false
+
+    // System apps that are always allowed during full phone lock
+    private val systemWhitelist = setOf(
+        "com.example.salatguard_flutter",  // SalatGuard itself
+        "android",                          // Android system
+        "com.android.launcher",             // Default launcher
+        "com.android.launcher3",            // Pixel launcher
+        "com.google.android.launcher",      // Google launcher
+        "com.android.dialer",               // Phone dialer
+        "com.google.android.dialer",        // Google dialer
+        "com.samsung.android.incallui",     // Samsung dialer
+        "com.android.systemui",             // System UI
+        "com.android.phone",                // Phone system process
+        "com.google.android.gms",           // Google Play Services
+        "com.google.android.apps.maps",     // Maps (emergency)
+        "com.sec.android.app.launcher",     // Samsung launcher
+        "com.google.android.apps.notifdots" // Notification dots
     )
 
     // ── Hadiths ──────────────────────────────────────────────────────────
@@ -98,6 +107,7 @@ class AppLockService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // startForeground MUST be called on every onStartCommand
         startForeground(NOTIF_ID, buildNotification())
+        loadFromPrefs()
         when (intent?.action) {
             ACTION_START -> { parseTimes(intent); startMonitoring() }
             ACTION_STOP  -> shutdownService()
@@ -130,7 +140,16 @@ class AppLockService : Service() {
                 if (System.currentTimeMillis() < snoozedUntilMs) return
                 val prayer = getCurrentActivePrayer() ?: return
                 val app    = getTopApp()             ?: return
-                if (app in restrictedApps) {
+
+                val shouldBlock = if (fullPhoneLock) {
+                    // Full lock mode: block everything except system whitelist
+                    app !in systemWhitelist
+                } else {
+                    // Selective mode: only block user's selected apps
+                    app in restrictedApps
+                }
+
+                if (shouldBlock) {
                     Log.d("SalatGuard", "LOCK triggered: prayer=$prayer app=$app")
                     activePrayerName = prayer
                     currentHadith = hadiths.random() // Pick new one each time it locks
@@ -159,6 +178,11 @@ class AppLockService : Service() {
         // Snooze for the rest of the prayer window so it doesn't re-lock
         snoozedUntilMs = prayerWindowEndMs
         state = State.MONITORING
+
+        // Save snooze state to prefs
+        val prefs = getSharedPreferences("AppLockPrefs", Context.MODE_PRIVATE)
+        prefs.edit().putLong("snoozedUntilMs", snoozedUntilMs).apply()
+
         mainHandler.post { destroyOverlay() }
     }
 
@@ -170,11 +194,42 @@ class AppLockService : Service() {
 
     // ── Prayer time helpers ───────────────────────────────────────────────
     private fun parseTimes(intent: Intent) {
+        val prefs = getSharedPreferences("AppLockPrefs", Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+
         listOf("fajr" to "Fajr", "dhuhr" to "Dhuhr", "asr" to "Asr",
                "maghrib" to "Maghrib", "isha" to "Isha").forEach { (key, name) ->
-            intent.getStringExtra(key)?.let { prayerTimes[name] = it }
+            intent.getStringExtra(key)?.let { 
+                prayerTimes[name] = it 
+                editor.putString(name, it)
+            }
         }
-        Log.d("SalatGuard", "Times loaded: $prayerTimes")
+        
+        // Read blocked apps from intent extras
+        val blockedAppsList = intent.getStringArrayListExtra("blockedApps")
+        if (blockedAppsList != null) {
+            restrictedApps = blockedAppsList.toSet()
+            editor.putStringSet("restrictedApps", restrictedApps)
+        }
+        
+        // Read full phone lock flag
+        if (intent.hasExtra("fullPhoneLock")) {
+            fullPhoneLock = intent.getBooleanExtra("fullPhoneLock", false)
+            editor.putBoolean("fullPhoneLock", fullPhoneLock)
+        }
+        
+        editor.apply()
+        Log.d("SalatGuard", "Times loaded: $prayerTimes, Blocked apps: $restrictedApps, Full lock: $fullPhoneLock")
+    }
+
+    private fun loadFromPrefs() {
+        val prefs = getSharedPreferences("AppLockPrefs", Context.MODE_PRIVATE)
+        listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { name ->
+            prefs.getString(name, null)?.let { prayerTimes[name] = it }
+        }
+        restrictedApps = prefs.getStringSet("restrictedApps", emptySet()) ?: emptySet()
+        fullPhoneLock = prefs.getBoolean("fullPhoneLock", false)
+        snoozedUntilMs = prefs.getLong("snoozedUntilMs", 0)
     }
 
     private fun getCurrentActivePrayer(): String? {
@@ -198,36 +253,56 @@ class AppLockService : Service() {
     }
 
     // ── Foreground app detection ──────────────────────────────────────────
-    private fun getTopApp(): String? = try {
-        val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val now = System.currentTimeMillis()
+    private var lastKnownTopApp: String? = null
 
-        // Strategy 1: Real-time events (catches "just opened" apps)
-        var topApp: String? = null
+    private fun getTopApp(): String? {
         try {
-            val events = usm.queryEvents(now - 30_000, now)
-            val event = android.app.usage.UsageEvents.Event()
-            while (events.hasNextEvent()) {
-                events.getNextEvent(event)
-                if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
-                    topApp = event.packageName
+            val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val now = System.currentTimeMillis()
+
+            // If we don't know the top app (e.g. service just started), query the last 15 minutes to find what's open.
+            // Otherwise, just query the last 2 seconds to efficiently catch instant changes.
+            val queryStart = if (lastKnownTopApp == null) now - (15 * 60 * 1000) else now - 2_000
+
+            var hasRecentEvents = false
+            try {
+                val events = usm.queryEvents(queryStart, now)
+                val event = android.app.usage.UsageEvents.Event()
+                while (events.hasNextEvent()) {
+                    hasRecentEvents = true
+                    events.getNextEvent(event)
+                    if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                        lastKnownTopApp = event.packageName
+                    } else if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED ||
+                               event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED) {
+                        if (lastKnownTopApp == event.packageName) {
+                            lastKnownTopApp = null
+                        }
+                    }
                 }
+            } catch (_: Exception) {}
+
+            // Strategy 1: Highly reliable stateful tracking
+            if (lastKnownTopApp != null) {
+                Log.d("SalatGuard", "topApp (stateful)=${lastKnownTopApp}")
+                return lastKnownTopApp
             }
-        } catch (_: Exception) {}
 
-        // Strategy 2: Usage stats fallback (catches "already open" apps)
-        if (topApp == null) {
-            topApp = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
-                ?.filter { it.lastTimeUsed > 0 }
-                ?.maxByOrNull { it.lastTimeUsed }
-                ?.packageName
+            // Strategy 2: Fallback to daily aggregate if NO recent events occurred and cache is mysteriously empty
+            if (!hasRecentEvents) {
+                val topApp = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
+                    ?.filter { it.lastTimeUsed > 0 }
+                    ?.maxByOrNull { it.lastTimeUsed }
+                    ?.packageName
+                Log.d("SalatGuard", "topApp (fallback)=${topApp}")
+                return topApp
+            }
+
+            return null
+        } catch (e: Exception) {
+            Log.e("SalatGuard", "getTopApp failed", e)
+            return null
         }
-
-        Log.d("SalatGuard", "topApp=$topApp")
-        topApp
-    } catch (e: Exception) {
-        Log.e("SalatGuard", "getTopApp failed", e)
-        null
     }
 
     // ── Overlay creation ──────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
@@ -21,6 +22,13 @@ class _PrayerLockOverlayState extends State<_PrayerLockOverlay>
   bool _dismissed = false;
   late AnimationController _pulseCtrl;
   late Animation<double> _pulseAnim;
+  
+  // (#29) Stream subscription reference
+  StreamSubscription? _overlaySub;
+
+  // (#18) Validation variables
+  double _dragProgress = 0.0;
+  bool _unlocked = false;
 
   @override
   void initState() {
@@ -33,8 +41,8 @@ class _PrayerLockOverlayState extends State<_PrayerLockOverlay>
       CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
     );
 
-    // Listen for data from the main app (prayer name)
-    FlutterOverlayWindow.overlayListener.listen((data) {
+    // (#29) Store subscription and cancel it later
+    _overlaySub = FlutterOverlayWindow.overlayListener.listen((data) {
       if (data is String && mounted) {
         setState(() => _prayerName = data);
       }
@@ -43,12 +51,17 @@ class _PrayerLockOverlayState extends State<_PrayerLockOverlay>
 
   @override
   void dispose() {
+    // (#29) Cancel stream to prevent memory leak
+    _overlaySub?.cancel();
     _pulseCtrl.dispose();
     super.dispose();
   }
 
   void _dismiss() async {
-    setState(() => _dismissed = true);
+    setState(() {
+      _dismissed = true;
+      _unlocked = true;
+    });
     await FlutterOverlayWindow.closeOverlay();
   }
 
@@ -122,30 +135,62 @@ class _PrayerLockOverlayState extends State<_PrayerLockOverlay>
                   ),
                 ),
                 const Spacer(),
-                // "I have prayed" dismiss button
+                
+                // (#18) "Slide to unlock" validation rather than an instant button
                 Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _dismiss,
-                      icon: const Icon(Icons.check_circle_outline, size: 22),
-                      label: const Text(
-                        'I have prayed ✓',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
+                  child: Stack(
+                    children: [
+                      Container(
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(50),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: const Color(0xFFD4AF37).withAlpha(127)),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _unlocked ? 'Unlocked' : 'Slide to confirm prayer >>',
+                          style: TextStyle(
+                            color: const Color(0xFFD4AF37).withAlpha((255 * (1 - _dragProgress)).toInt()),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD4AF37),
-                        foregroundColor: Colors.black87,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                        elevation: 8,
-                        shadowColor:
-                            const Color(0xFFD4AF37).withOpacity(0.5),
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        child: GestureDetector(
+                          onHorizontalDragUpdate: (details) {
+                            if (_unlocked) return;
+                            setState(() {
+                              _dragProgress += details.primaryDelta! / 200; // 200px drag length
+                              _dragProgress = _dragProgress.clamp(0.0, 1.0);
+                            });
+                          },
+                          onHorizontalDragEnd: (details) {
+                            if (_unlocked) return;
+                            if (_dragProgress > 0.8) {
+                              setState(() => _dragProgress = 1.0);
+                              _dismiss();
+                            } else {
+                              setState(() => _dragProgress = 0.0);
+                            }
+                          },
+                          child: Container(
+                            margin: EdgeInsets.only(left: _dragProgress * 200),
+                            width: 60,
+                            height: 60,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFD4AF37),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.check, color: Colors.black),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ],

@@ -18,13 +18,14 @@ class HadithItem {
   final String collection;
   final String header;
   final String english;
+  final String arabic;
   final String book;
   final String refno;
   final String chapter;
 
   const HadithItem({
     required this.id, required this.collection, required this.header,
-    required this.english, required this.book, required this.refno, required this.chapter,
+    required this.english, required this.arabic, required this.book, required this.refno, required this.chapter,
   });
 
   factory HadithItem.fromJson(Map<String, dynamic> j, String collection) => HadithItem(
@@ -32,6 +33,7 @@ class HadithItem {
     collection: collection,
     header:     (j['header'] as String?)?.trim() ?? '',
     english:    (j['hadith_english'] as String?)?.trim() ?? '',
+    arabic:     (j['hadith_arabic'] as String?)?.trim() ?? '',
     book:       (j['book'] as String?)?.trim() ?? '',
     refno:      (j['refno'] as String?)?.trim() ?? '',
     chapter:    (j['chapterName'] as String?)?.trim() ?? '',
@@ -39,7 +41,7 @@ class HadithItem {
 
   Map<String, dynamic> toMap() => {
     'id': id, 'collection': collection, 'header': header,
-    'hadith_english': english, 'book': book, 'refno': refno, 'chapterName': chapter,
+    'hadith_english': english, 'hadith_arabic': arabic, 'book': book, 'refno': refno, 'chapterName': chapter,
   };
 }
 
@@ -79,13 +81,30 @@ class HadithDownloadNotifier extends Notifier<HadithDlState> {
     state = HadithDlState(status: HadithDlStatus.downloading, downloaded: already, total: total);
 
     try {
-      for (int i = already + 1; i <= total; i++) {
-        final h = await api.fetchOne(_collection, i);
-        await db.saveHadith(_collection, i, h.toMap());
-        if (i % 10 == 0 || i == total) {
-          state = HadithDlState(status: HadithDlStatus.downloading, downloaded: i, total: total);
+      const batchSize = 10;
+      for (int i = already + 1; i <= total; i += batchSize) {
+        final futures = <Future<void>>[];
+        for (int j = 0; j < batchSize && (i + j) <= total; j++) {
+          final hadithId = i + j;
+          futures.add(() async {
+            // Check cache
+            final cached = await db.getHadith(_collection, hadithId);
+            if (cached != null) return;
+            
+            final h = await api.fetchOne(_collection, hadithId);
+            await db.saveHadith(_collection, hadithId, h.toMap());
+          }());
         }
-        await Future.delayed(const Duration(milliseconds: 80));
+        
+        await Future.wait(futures);
+        
+        state = HadithDlState(
+          status: HadithDlStatus.downloading, 
+          downloaded: (i + batchSize - 1).clamp(0, total), 
+          total: total
+        );
+        
+        await Future.delayed(const Duration(milliseconds: 50));
       }
       state = HadithDlState(status: HadithDlStatus.done, downloaded: total, total: total);
     } catch (e) {

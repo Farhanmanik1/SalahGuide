@@ -68,4 +68,23 @@ class NotificationService {
   Future<String?> getToken() async {
     return await _fcm.getToken();
   }
+
+  Future<void> showPrayerReminder(String prayerName, String time) async {
+    await initialize();
+    await _localNotifications.show(
+      id: prayerName.hashCode,
+      title: '🕌 Prayer Time: $prayerName',
+      body: time.isNotEmpty ? 'It is time for $prayerName at $time' : 'It is time for $prayerName',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'high_importance_channel',
+          'High Importance Notifications',
+          channelDescription: 'This channel is used for important notifications.',
+          icon: '@mipmap/ic_launcher',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
+    );
+  }
 }

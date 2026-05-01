@@ -46,40 +46,47 @@ class QuranDownloadNotifier extends Notifier<QuranDownloadState> {
     state = QuranDownloadState(status: DownloadStatus.downloading, downloaded: already, total: 114);
 
     try {
-      for (int i = 1; i <= 114; i++) {
-        // Skip already-cached
-        final cached = await db.getQuranSurah(i);
-        if (cached != null) {
-          state = QuranDownloadState(status: DownloadStatus.downloading, downloaded: i, total: 114);
-          continue;
+      const batchSize = 5;
+      for (int i = 1; i <= 114; i += batchSize) {
+        final futures = <Future<void>>[];
+        for (int j = 0; j < batchSize && (i + j) <= 114; j++) {
+          final surahNum = i + j;
+          futures.add(() async {
+            // Skip already-cached
+            final cached = await db.getQuranSurah(surahNum);
+            if (cached != null) return;
+
+            final surah = await api.fetchSurah(surahNum);
+
+            // Serialise meta
+            final metaMap = {
+              'number': surah.meta.number,
+              'name': surah.meta.name,
+              'englishName': surah.meta.englishName,
+              'englishNameTranslation': surah.meta.englishNameTranslation,
+              'revelationType': surah.meta.revelationType,
+            };
+            final ayahsList = surah.ayahs.map((a) => {
+              'numberInSurah': a.numberInSurah,
+              'arabic': a.arabic,
+              'translation': a.translation,
+            }).toList();
+
+            await db.saveQuranSurah(surahNum, metaMap, ayahsList);
+          }());
         }
-
-        final surah = await api.fetchSurah(i);
-
-        // Serialise meta
-        final metaMap = {
-          'number': surah.meta.number,
-          'name': surah.meta.name,
-          'englishName': surah.meta.englishName,
-          'englishNameTranslation': surah.meta.englishNameTranslation,
-          'revelationType': surah.meta.revelationType,
-        };
-        final ayahsList = surah.ayahs.map((a) => {
-          'numberInSurah': a.numberInSurah,
-          'arabic': a.arabic,
-          'translation': a.translation,
-        }).toList();
-
-        await db.saveQuranSurah(i, metaMap, ayahsList);
+        
+        // Wait for batch to complete
+        await Future.wait(futures);
 
         state = QuranDownloadState(
           status: DownloadStatus.downloading,
-          downloaded: i,
+          downloaded: (i + batchSize - 1).clamp(0, 114),
           total: 114,
         );
 
-        // Small delay to avoid hammering the API
-        await Future.delayed(const Duration(milliseconds: 120));
+        // Small delay between batches to avoid hammering the API
+        await Future.delayed(const Duration(milliseconds: 100));
       }
 
       state = const QuranDownloadState(status: DownloadStatus.done, downloaded: 114, total: 114);
@@ -109,6 +116,7 @@ class QuranRepository {
   final QuranApiService _api;
   final AppDatabase _db;
   final Map<int, QuranSurah> _memCache = {};
+  final int _maxCacheSize = 5; // (#53) Bounded cache limit
 
   QuranRepository(this._api, this._db);
 
@@ -116,19 +124,30 @@ class QuranRepository {
 
   Future<QuranSurah> getSurah(int number) async {
     // 1. In-memory cache
-    if (_memCache.containsKey(number)) return _memCache[number]!;
-
-    // 2. Local DB (offline cache)
-    final cached = await _db.getQuranSurah(number);
-    if (cached != null) {
-      final surah = _surahFromMap(cached);
+    if (_memCache.containsKey(number)) {
+      // LRU refresh (move to end)
+      final surah = _memCache.remove(number)!;
       _memCache[number] = surah;
       return surah;
     }
 
-    // 3. Network
-    final surah = await _api.fetchSurah(number);
+    QuranSurah surah;
+    // 2. Local DB (offline cache)
+    final cached = await _db.getQuranSurah(number);
+    if (cached != null) {
+      surah = _surahFromMap(cached);
+    } else {
+      // 3. Network
+      surah = await _api.fetchSurah(number);
+    }
+
+    // (#53) Enforce LRU cache limit
     _memCache[number] = surah;
+    if (_memCache.length > _maxCacheSize) {
+      // Remove oldest (first key)
+      _memCache.remove(_memCache.keys.first);
+    }
+
     return surah;
   }
 

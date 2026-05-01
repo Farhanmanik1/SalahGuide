@@ -143,9 +143,9 @@ class _ManualTimesScreenState extends ConsumerState<ManualTimesScreen> {
             margin: const EdgeInsets.all(16),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTheme.primaryDark.withOpacity(0.08),
+              color: AppTheme.primaryDark.withAlpha(20),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.primaryDark.withOpacity(0.2)),
+              border: Border.all(color: AppTheme.primaryDark.withAlpha(51)),
             ),
             child: const Row(
               children: [
@@ -194,7 +194,7 @@ class _ManualTimesScreenState extends ConsumerState<ManualTimesScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 4,
-                  shadowColor: AppTheme.primaryDark.withOpacity(0.4),
+                  shadowColor: AppTheme.primaryDark.withAlpha(102),
                 ),
               ),
             ),
@@ -230,7 +230,7 @@ class _PrayerTimeTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withAlpha(13),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -244,7 +244,7 @@ class _PrayerTimeTile extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppTheme.primaryDark.withOpacity(0.08),
+                color: AppTheme.primaryDark.withAlpha(20),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(child: Text(emoji, style: const TextStyle(fontSize: 22))),

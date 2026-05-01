@@ -11,6 +11,10 @@ class AppPreferences {
   int get tasbihCount => _prefs.getInt('tasbih_count') ?? 0;
   Future<void> saveTasbihCount(int count) => _prefs.setInt('tasbih_count', count);
 
+  // (#93) Tasbih target
+  int get tasbihTarget => _prefs.getInt('tasbih_target') ?? 33;
+  Future<void> saveTasbihTarget(int target) => _prefs.setInt('tasbih_target', target);
+
   // ── Font size (Quran) ─────────────────────────────────────────────────────
   double get quranFontSize => _prefs.getDouble('quran_font_size') ?? 22.0;
   Future<void> saveQuranFontSize(double size) => _prefs.setDouble('quran_font_size', size);
@@ -98,6 +102,18 @@ class AppPreferences {
   // ── Dark Mode ─────────────────────────────────────────────────────────────
   bool get darkMode => _prefs.getBool('dark_mode') ?? true;
   Future<void> setDarkMode(bool v) => _prefs.setBool('dark_mode', v);
+
+  // ── (#74) Prayer Reminders ────────────────────────────────────────────────
+  bool get prayerReminders => _prefs.getBool('prayer_reminders') ?? true;
+  Future<void> setPrayerReminders(bool v) => _prefs.setBool('prayer_reminders', v);
+
+  // ── (#75) Vibration ───────────────────────────────────────────────────────
+  bool get vibrationEnabled => _prefs.getBool('vibration_enabled') ?? true;
+  Future<void> setVibrationEnabled(bool v) => _prefs.setBool('vibration_enabled', v);
+
+  // ── (#76) Calculation Method ──────────────────────────────────────────────
+  int get calculationMethod => _prefs.getInt('calculation_method') ?? 1;
+  Future<void> setCalculationMethod(int v) => _prefs.setInt('calculation_method', v);
 }
 
 // Riverpod providers
@@ -108,5 +124,3 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 final appPreferencesProvider = Provider<AppPreferences>((ref) {
   return AppPreferences(ref.watch(sharedPreferencesProvider));
 });
-
-

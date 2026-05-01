@@ -7,6 +7,7 @@ import '../../data/repositories/quran_repository.dart';
 import '../../data/local/preferences.dart';
 import '../../domain/models/quran_model.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../services/ad_service.dart';
 
 const _versePool = [
   (2, 255, 'Ayat al-Kursi'),
@@ -14,6 +15,12 @@ const _versePool = [
   (2, 286, 'No soul beyond its capacity'),
   (39, 53, 'Do not despair of Allah\'s mercy'),
   (13, 28, 'Hearts find rest in remembrance'),
+  // (#50) Expanded verse pool for daily rotation
+  (2, 152, 'Remember Me, I will remember you'),
+  (14, 7, 'If you are grateful, I will give you more'),
+  (65, 3, 'He will provide from where one does not expect'),
+  (55, 13, 'Which of your Lord\'s favors will you deny?'),
+  (3, 139, 'Do not weaken and do not grieve'),
 ];
 
 (int, int, String) _todayVerse() =>
@@ -71,8 +78,8 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                 child: Chip(
                   avatar: const Icon(Icons.offline_pin_rounded, color: Colors.green, size: 16),
                   label: const Text('Offline', style: TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w700)),
-                  backgroundColor: Colors.green.withOpacity(0.12),
-                  side: BorderSide(color: Colors.green.withOpacity(0.3)),
+                  backgroundColor: Colors.green.withAlpha(31),
+                  side: BorderSide(color: Colors.green.withAlpha(76)),
                 ),
               ),
             )
@@ -135,7 +142,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           if (dlState.status == DownloadStatus.error)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: Colors.red.withOpacity(0.1),
+              color: Colors.red.withAlpha(25),
               child: Row(
                 children: [
                   const Icon(Icons.error_outline_rounded, color: Colors.red, size: 18),
@@ -173,13 +180,13 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                         colors: [Color(0xFF0F2E1A), Color(0xFF0A1D12)],
                       ),
                       borderRadius: BorderRadius.circular(22),
-                      boxShadow: [BoxShadow(color: AppTheme.primaryDark.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 6))],
+                      boxShadow: [BoxShadow(color: AppTheme.primaryDark.withAlpha(102), blurRadius: 20, offset: const Offset(0, 6))],
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.15), borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.gold.withOpacity(0.3))),
+                          decoration: BoxDecoration(color: AppTheme.gold.withAlpha(38), borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.gold.withAlpha(76))),
                           child: const Text('✨ Verse of the Day', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                         const Spacer(),
@@ -208,7 +215,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                       child: Row(children: [
                         Container(
                           width: 36, height: 36,
-                          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: AppTheme.gold.withAlpha(31), borderRadius: BorderRadius.circular(10)),
                           child: const Icon(Icons.menu_book_rounded, color: AppTheme.gold, size: 18),
                         ),
                         const SizedBox(width: 12),
@@ -251,9 +258,9 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                         Container(
                           width: 40, height: 40,
                           decoration: BoxDecoration(
-                            color: AppTheme.gold.withOpacity(0.1),
+                            color: AppTheme.gold.withAlpha(25),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppTheme.gold.withOpacity(0.2)),
+                            border: Border.all(color: AppTheme.gold.withAlpha(51)),
                           ),
                           child: Center(child: Text('${s.number}',
                             style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 14))),
@@ -316,6 +323,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           ),
         ],
       ),
+      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 
@@ -382,7 +390,10 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
           Text('$e', textAlign: TextAlign.center, style: TextStyle(color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
         ])),
         data: (surah) {
-          prefs.saveLastRead(widget.surahNumber, 1, surah.meta.englishName);
+          // (#49) Don't save last read on every build, use addPostFrameCallback
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            prefs.saveLastRead(widget.surahNumber, 1, surah.meta.englishName);
+          });
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             itemCount: surah.ayahs.length + 1,
@@ -397,7 +408,7 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                       colors: [Color(0xFF0F2E1A), Color(0xFF0A1D12)],
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    boxShadow: [BoxShadow(color: AppTheme.primaryDark.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 6))],
+                    boxShadow: [BoxShadow(color: AppTheme.primaryDark.withAlpha(102), blurRadius: 20, offset: const Offset(0, 6))],
                   ),
                   child: Column(children: [
                     Text(surah.meta.name, style: const TextStyle(fontSize: 30, color: AppTheme.gold, fontWeight: FontWeight.w800)),
@@ -405,6 +416,7 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                     Text(surah.meta.englishNameTranslation, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                     if (widget.surahNumber != 9) ...[
                       const SizedBox(height: 16),
+                      // (#58) Surah At-Tawbah (9) is the only surah that does not start with Bismillah
                       const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                         style: TextStyle(fontSize: 20, color: Colors.white, height: 1.8)),
                     ],
@@ -435,9 +447,9 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                       Container(
                         width: 30, height: 30,
                         decoration: BoxDecoration(
-                          color: AppTheme.gold.withOpacity(0.15),
+                          color: AppTheme.gold.withAlpha(38),
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppTheme.gold.withOpacity(0.3)),
+                          border: Border.all(color: AppTheme.gold.withAlpha(76)),
                         ),
                         child: Center(child: Text('${ayah.numberInSurah}',
                           style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 11))),
@@ -477,8 +489,15 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                       ),
                       IconButton(
                         icon: Icon(Icons.copy_rounded, size: 18, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
-                        onPressed: () => Clipboard.setData(ClipboardData(
-                          text: '${ayah.arabic}\n${ayah.translation}\n[${surah.meta.englishName} ${ayah.numberInSurah}]')),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(
+                            text: '${ayah.arabic}\n${ayah.translation}\n[${surah.meta.englishName} ${ayah.numberInSurah}]',
+                          ));
+                          // (#51) Added SnackBar feedback for copy action
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Ayah copied to clipboard'), duration: Duration(seconds: 2)),
+                          );
+                        },
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                       ),
@@ -502,7 +521,8 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                     child: Text(ayah.translation,
                       style: TextStyle(
-                        fontSize: (_fontSize * 0.6).clamp(12, 16).toDouble(),
+                        // (#56) Fixed unnecessary .toDouble() cast on clamp which already returns num
+                        fontSize: (_fontSize * 0.6).clamp(12.0, 16.0),
                         height: 1.6,
                         color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
                         fontStyle: FontStyle.italic,
@@ -515,6 +535,7 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
           );
         },
       ),
+      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }

@@ -115,7 +115,7 @@ class AppTheme {
     dividerTheme: const DividerThemeData(color: borderDark, thickness: 1),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : Colors.grey),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withOpacity(0.4) : borderDark),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withAlpha(102) : borderDark),
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: accent,
@@ -160,7 +160,7 @@ class AppTheme {
     dividerTheme: const DividerThemeData(color: borderLight, thickness: 1),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : Colors.grey),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withOpacity(0.35) : borderLight),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent.withAlpha(89) : borderLight),
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: accent,
@@ -180,5 +180,12 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   ThemeMode build() {
     final prefs = ref.watch(appPreferencesProvider);
     return prefs.darkMode ? ThemeMode.dark : ThemeMode.light;
+  }
+
+  Future<void> toggle() async {
+    final prefs = ref.read(appPreferencesProvider);
+    final newValue = !prefs.darkMode;
+    await prefs.setDarkMode(newValue);
+    state = newValue ? ThemeMode.dark : ThemeMode.light;
   }
 }

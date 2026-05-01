@@ -116,6 +116,7 @@ class _AsmaScreenState extends State<AsmaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final filtered = _names
         .asMap()
         .entries
@@ -150,70 +151,66 @@ class _AsmaScreenState extends State<AsmaScreen> {
               padding: const EdgeInsets.all(12),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10,
-                childAspectRatio: 1.3,
+                // (#92) Increased aspect ratio to fit the meaning text
+                childAspectRatio: 0.9,
               ),
               itemCount: filtered.length,
               itemBuilder: (ctx, i) {
                 final idx = filtered[i].key;
                 final name = filtered[i].value;
-                final isSelected = _selected == idx;
-                return GestureDetector(
-                  onTap: () => setState(() => _selected = isSelected ? null : idx),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isSelected
-                            ? [AppTheme.primaryDark, AppTheme.primaryMid]
-                            : [AppTheme.primaryDark.withOpacity(0.08),
-                               AppTheme.primaryMid.withOpacity(0.12)],
-                      ),
-                      border: Border.all(
-                        color: isSelected ? AppTheme.accentGold : AppTheme.primaryDark.withOpacity(0.2),
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${idx + 1}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: isSelected ? AppTheme.accentGold : AppTheme.primaryDark.withOpacity(0.5),
-                            ),
+                return Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${idx + 1}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accent.withAlpha(127),
                           ),
-                          Text(
-                            name.$1,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? AppTheme.accentGold : AppTheme.primaryDark,
-                            ),
-                            textAlign: TextAlign.center,
+                        ),
+                        const Spacer(),
+                        Text(
+                          name.$1,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accent,
+                            height: 1.2,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            name.$2,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? Colors.white : AppTheme.primaryDark,
-                            ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          name.$2,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? AppTheme.textDark : AppTheme.textLight,
                           ),
-                          if (isSelected)
-                            Text(
-                              name.$3,
-                              style: const TextStyle(fontSize: 11, color: Colors.white70),
-                              textAlign: TextAlign.center,
-                            ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        // (#92) Meaning text always visible for discoverability
+                        Text(
+                          name.$3,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
+                          ),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const Spacer(),
+                      ],
                     ),
                   ),
                 );

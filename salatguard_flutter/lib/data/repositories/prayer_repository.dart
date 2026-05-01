@@ -19,6 +19,7 @@ class PrayerRepository {
     if (_prefs.useManualTimes) {
       final manual = _prefs.manualTimes;
       if (manual != null) {
+        // (#38) Compute a basic Hijri date placeholder for manual times
         return PrayerTime(
           fajr: manual['fajr'] ?? '--:--',
           sunrise: manual['sunrise'] ?? '--:--',
@@ -27,19 +28,23 @@ class PrayerRepository {
           maghrib: manual['maghrib'] ?? '--:--',
           isha: manual['isha'] ?? '--:--',
           date: DateTime.now().toString().split(' ').first,
-          hijriDate: '',
+          hijriDate: 'Manual Times',
         );
       }
     }
 
-    // Cache key includes rounded coords so location changes always refetch
+    // (#32) Use toStringAsFixed(1) for 10km precision — sufficient for prayer times
     final today = '${DateTime.now().toString().split(' ').first}'
-        '_${latitude.toStringAsFixed(2)}_${longitude.toStringAsFixed(2)}';
+        '_${latitude.toStringAsFixed(1)}_${longitude.toStringAsFixed(1)}';
     final cached = await _db.getPrayerTime(today);
     if (cached != null) return cached;
 
-    // Fetch from network
-    final times = await _api.fetchToday(latitude: latitude, longitude: longitude);
+    // (#36) Pass calculation method from preferences
+    final times = await _api.fetchToday(
+      latitude: latitude,
+      longitude: longitude,
+      school: _prefs.calculationMethod,
+    );
     await _db.savePrayerTime(times);
     return times;
   }
