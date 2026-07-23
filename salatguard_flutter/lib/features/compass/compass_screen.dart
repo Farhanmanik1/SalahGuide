@@ -36,6 +36,24 @@ class _CompassScreenState extends State<CompassScreen> {
   Future<void> _initCompass() async {
     setState(() { _isLoading = true; _error = null; });
     try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      if (!serviceEnabled) { 
+        setState(() { _error = 'Location services disabled. Please enable GPS.'; _isLoading = false; }); 
+        return; 
+      }
+      
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (!mounted) return;
+      
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) { 
+        setState(() { _error = 'Location permission is required for the Qibla Compass.'; _isLoading = false; }); 
+        return; 
+      }
+
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high, // (#39) Use high accuracy
       );
@@ -139,7 +157,11 @@ class _CompassScreenState extends State<CompassScreen> {
   }
 
   Widget _buildCompass(bool isDark, Color cardBg, Color textColor, Color subColor, Color borderColor) {
-    final qiblaDirection = (_qiblaAngle - _heading + 360) % 360;
+    final angleDiff = (_qiblaAngle - _heading + 360) % 360;
+    final diffNormalized = angleDiff > 180 ? angleDiff - 360 : angleDiff;
+    final isFacingQibla = diffNormalized.abs() < 10;
+    
+    final activeColor = isFacingQibla ? Colors.green.shade500 : AppTheme.accent;
 
     return Column(
       children: [
@@ -189,20 +211,33 @@ class _CompassScreenState extends State<CompassScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
           padding: const EdgeInsets.symmetric(vertical: 20),
           decoration: BoxDecoration(
-            color: cardBg,
+            color: isFacingQibla ? activeColor.withAlpha(20) : cardBg,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor),
+            border: Border.all(color: isFacingQibla ? activeColor.withAlpha(100) : borderColor),
           ),
-          child: Center(
-            child: Text(
-              '${qiblaDirection.toStringAsFixed(0)}°',
-              style: TextStyle(
-                fontSize: 64,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.accent,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          child: Column(
+            children: [
+              Text(
+                '${_qiblaAngle.toStringAsFixed(0)}°',
+                style: TextStyle(
+                  fontSize: 64,
+                  fontWeight: FontWeight.w800,
+                  color: activeColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                isFacingQibla 
+                    ? 'You are facing Qibla!' 
+                    : 'Turn ${diffNormalized > 0 ? "right" : "left"} ${(diffNormalized.abs()).toStringAsFixed(0)}°',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: isFacingQibla ? activeColor : subColor,
+                ),
+              ),
+            ],
           ),
         ),
 
@@ -222,12 +257,12 @@ class _CompassScreenState extends State<CompassScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: cardBg,
-                        border: Border.all(color: borderColor, width: 2),
+                        border: Border.all(color: isFacingQibla ? activeColor.withAlpha(150) : borderColor, width: 2),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accent.withAlpha(20),
-                            blurRadius: 20,
-                            spreadRadius: 2,
+                            color: activeColor.withAlpha(isFacingQibla ? 60 : 20),
+                            blurRadius: isFacingQibla ? 30 : 20,
+                            spreadRadius: isFacingQibla ? 6 : 2,
                           ),
                         ],
                       ),
@@ -252,43 +287,90 @@ class _CompassScreenState extends State<CompassScreen> {
                             child: Text('W', style: TextStyle(color: subColor, fontSize: 16, fontWeight: FontWeight.w600)),
                           ),
 
-                          // Qibla indicator (Kaaba)
+                          // Qibla indicator needle and Kaaba
                           Transform.rotate(
-                            angle: qiblaDirection * math.pi / 180,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const SizedBox(height: 90),
-                                Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber.shade600,
-                                    borderRadius: BorderRadius.circular(4),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.amber.withAlpha(127),
-                                        blurRadius: 8,
-                                        spreadRadius: 2,
+                            angle: _qiblaAngle * math.pi / 180,
+                            child: SizedBox(
+                              width: 280,
+                              height: 280,
+                              child: Stack(
+                                alignment: Alignment.topCenter,
+                                children: [
+                                  // The needle
+                                  Positioned(
+                                    top: 55,
+                                    bottom: 140,
+                                    child: Container(
+                                      width: 4,
+                                      decoration: BoxDecoration(
+                                        color: activeColor,
+                                        borderRadius: BorderRadius.circular(2),
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                  child: const Icon(Icons.location_on, color: Colors.white, size: 24),
-                                ),
-                              ],
+                                  // The Kaaba icon at the tip
+                                  Positioned(
+                                    top: 25,
+                                    child: Container(
+                                      width: 32,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: Colors.black,
+                                        borderRadius: BorderRadius.circular(4),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withAlpha(80),
+                                            blurRadius: 8,
+                                            spreadRadius: 2,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          // Gold band
+                                          Positioned(
+                                            top: 8,
+                                            left: 0,
+                                            right: 0,
+                                            child: Container(
+                                              height: 5,
+                                              color: Colors.amber.shade400,
+                                            ),
+                                          ),
+                                          // Gold door
+                                          Positioned(
+                                            bottom: 0,
+                                            right: 6,
+                                            child: Container(
+                                              width: 8,
+                                              height: 12,
+                                              decoration: BoxDecoration(
+                                                color: Colors.amber.shade400,
+                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
 
                           // Center dot
                           Container(
-                            width: 16,
-                            height: 16,
+                            width: 20,
+                            height: 20,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppTheme.accent,
+                              color: cardBg,
+                              border: Border.all(color: activeColor, width: 4),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.accent.withAlpha(100),
+                                  color: activeColor.withAlpha(100),
                                   blurRadius: 8,
                                 ),
                               ],

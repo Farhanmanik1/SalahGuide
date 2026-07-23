@@ -28,7 +28,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // Interactive onboarding steps
   final _steps = const [
     _OnboardingStep(
-      title: 'Welcome to SalahGuard',
+      title: 'Welcome to Faaris',
       description: 'Your personal companion for Islamic learning and prayer discipline',
       icon: Icons.mosque_rounded,
       action: 'Let\'s get started!',

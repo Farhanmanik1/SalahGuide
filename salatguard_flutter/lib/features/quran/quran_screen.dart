@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' as intl;
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +9,6 @@ import '../../data/repositories/quran_repository.dart';
 import '../../data/local/preferences.dart';
 import '../../domain/models/quran_model.dart';
 import '../../data/repositories/sync_repository.dart';
-import '../../services/ad_service.dart';
 
 const _versePool = [
   (2, 255, 'Ayat al-Kursi'),
@@ -296,10 +297,23 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
               ]))
             : ListView(
                 padding: const EdgeInsets.all(16),
-                children: prefs.bookmarks.map((key) {
-                  final parts = key.split(':');
+                children: prefs.bookmarks.toList().reversed.map((rawKey) {
+                  // rawKey is either `surah:ayah` or `surah:ayah|timestamp`
+                  final parts = rawKey.split('|');
+                  final keyParts = parts[0].split(':');
+                  final surah = keyParts[0];
+                  final ayah = keyParts[1];
+                  
+                  String dateLabel = '';
+                  if (parts.length > 1) {
+                    try {
+                      final dt = DateTime.parse(parts[1]);
+                      dateLabel = intl.DateFormat('MMM d, yyyy • h:mm a').format(dt);
+                    } catch (_) {}
+                  }
+
                   return GestureDetector(
-                    onTap: () => context.push('/quran/${parts[0]}'),
+                    onTap: () => context.push('/quran/$surah?ayah=$ayah'),
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(14),
@@ -311,8 +325,18 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
                       child: Row(children: [
                         const Icon(Icons.bookmark_rounded, color: AppTheme.gold, size: 20),
                         const SizedBox(width: 12),
-                        Text('Surah ${parts[0]} • Ayah ${parts[1]}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                        const Spacer(),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Surah $surah • Ayah $ayah', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                              if (dateLabel.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(dateLabel, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight)),
+                              ]
+                            ],
+                          ),
+                        ),
                         Icon(Icons.arrow_forward_ios_rounded, size: 12, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
                       ]),
                     ),
@@ -323,7 +347,6 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           ),
         ],
       ),
-      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 
@@ -333,13 +356,16 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
 // ── Quran Reader ──────────────────────────────────────────────────────────────
 class QuranReaderScreen extends ConsumerStatefulWidget {
   final int surahNumber;
-  const QuranReaderScreen({super.key, required this.surahNumber});
+  final int? initialAyah;
+  const QuranReaderScreen({super.key, required this.surahNumber, this.initialAyah});
   @override
   ConsumerState<QuranReaderScreen> createState() => _QuranReaderState();
 }
 
 class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
   double _fontSize = 22;
+  final ItemScrollController _itemScrollController = ItemScrollController();
+  bool _hasScrolled = false;
 
   @override
   void initState() {
@@ -393,8 +419,19 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
           // (#49) Don't save last read on every build, use addPostFrameCallback
           WidgetsBinding.instance.addPostFrameCallback((_) {
             prefs.saveLastRead(widget.surahNumber, 1, surah.meta.englishName);
+            
+            // Auto-scroll to specific ayah if requested (only once)
+            if (widget.initialAyah != null && !_hasScrolled) {
+              _hasScrolled = true;
+              final index = widget.initialAyah!; 
+              // the header is index 0, verse 1 is index 1, so index is exactly initialAyah
+              if (index <= surah.ayahs.length) {
+                _itemScrollController.jumpTo(index: index);
+              }
+            }
           });
-          return ListView.builder(
+          return ScrollablePositionedList.builder(
+            itemScrollController: _itemScrollController,
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             itemCount: surah.ayahs.length + 1,
             itemBuilder: (ctx, i) {
@@ -535,7 +572,6 @@ class _QuranReaderState extends ConsumerState<QuranReaderScreen> {
           );
         },
       ),
-      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }

@@ -3,19 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
-import '../../data/local/preferences.dart';
-
-final tasbihCountProvider = NotifierProvider<TasbihNotifier, int>(TasbihNotifier.new);
-
-class TasbihNotifier extends Notifier<int> {
-  @override
-  int build() => ref.read(appPreferencesProvider).tasbihCount;
-  void increment() { state++; ref.read(appPreferencesProvider).saveTasbihCount(state); }
-  void reset() { state = 0; ref.read(appPreferencesProvider).saveTasbihCount(0); }
-}
+import 'tasbih_providers.dart';
 
 class TasbihScreen extends ConsumerStatefulWidget {
-  const TasbihScreen({super.key});
+  final String tasbihId;
+
+  const TasbihScreen({super.key, required this.tasbihId});
+  
   @override
   ConsumerState<TasbihScreen> createState() => _TasbihScreenState();
 }
@@ -24,79 +18,143 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _pulseCtrl;
   late Animation<double> _pulseAnim;
-  int _dhikrIndex = 0;
-
-  // (#93) Available targets
-  static const _targets = [33, 99, 100];
-  int _targetIndex = 0;
-
-  static const _dhikrs = [
-    ('سُبْحَانَ اللَّهِ', 'Subhan Allah', 'Glory be to Allah'),
-    ('الْحَمْدُ لِلَّهِ', 'Alhamdulillah', 'All praise be to Allah'),
-    ('اللَّهُ أَكْبَرُ', 'Allahu Akbar', 'Allah is the Greatest'),
-    ('لَا إِلَٰهَ إِلَّا اللَّهُ', 'La ilaha illa Allah', 'There is no god but Allah'),
-    ('أَسْتَغْفِرُ اللَّهَ', 'Astaghfirullah', 'I seek forgiveness from Allah'),
-  ];
 
   @override
   void initState() {
     super.initState();
     _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
     _pulseAnim = Tween<double>(begin: 1.0, end: 0.92).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
-    // Load saved target
-    final savedTarget = ref.read(appPreferencesProvider).tasbihTarget;
-    _targetIndex = _targets.indexOf(savedTarget);
-    if (_targetIndex < 0) _targetIndex = 0;
   }
 
   @override
-  void dispose() { _pulseCtrl.dispose(); super.dispose(); }
+  void dispose() { 
+    _pulseCtrl.dispose(); 
+    super.dispose(); 
+  }
 
-  void _onTap(int count) async {
+  void _onTap(int currentCount, int target) async {
     HapticFeedback.lightImpact();
     await _pulseCtrl.forward();
     await _pulseCtrl.reverse();
-    ref.read(tasbihCountProvider.notifier).increment();
-    final target = _targets[_targetIndex];
-    if ((count + 1) % target == 0) HapticFeedback.heavyImpact();
+    
+    ref.read(tasbihListProvider.notifier).increment(widget.tasbihId);
+    
+    if ((currentCount + 1) % target == 0) {
+      HapticFeedback.heavyImpact();
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('One cycle done!', style: TextStyle(fontWeight: FontWeight.bold)),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppTheme.accent,
+            duration: const Duration(seconds: 2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    }
+  }
+
+  void _showEditDialog(String currentName, int currentTarget) {
+    final nameCtrl = TextEditingController(text: currentName);
+    final targetCtrl = TextEditingController(text: currentTarget.toString());
+    
+    showDialog(context: context, builder: (ctx) {
+      return AlertDialog(
+        title: const Text('Edit Tasbih'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Tasbih Name'),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: targetCtrl,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'Target Count'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _confirmDelete();
+            }, 
+            child: const Text('Delete', style: TextStyle(color: Colors.red))
+          ),
+          const Spacer(),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final newName = nameCtrl.text.trim();
+              final newTarget = int.tryParse(targetCtrl.text.trim()) ?? 33;
+              if (newName.isNotEmpty && newTarget > 0) {
+                ref.read(tasbihListProvider.notifier).updateTasbih(widget.tasbihId, name: newName, target: newTarget);
+                Navigator.pop(ctx);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    });
+  }
+
+  void _confirmDelete() {
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Delete Tasbih?'),
+      content: const Text('Are you sure you want to delete this tasbih?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: () {
+            ref.read(tasbihListProvider.notifier).deleteTasbih(widget.tasbihId);
+            Navigator.pop(ctx);
+            context.pop(); // Go back to list
+          },
+          child: const Text('Delete', style: TextStyle(color: Colors.white)),
+        ),
+      ],
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final count = ref.watch(tasbihCountProvider);
-    final target = _targets[_targetIndex];
+    final tasbihs = ref.watch(tasbihListProvider);
+    final tasbih = tasbihs.firstWhere(
+      (t) => t.id == widget.tasbihId,
+      orElse: () => tasbihs.isNotEmpty ? tasbihs.first : throw Exception('No tasbih found'),
+    );
+
+    final count = tasbih.count;
+    final target = tasbih.target;
     final cycle = count ~/ target;
     final progress = (count % target) / target;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dhikr = _dhikrs[_dhikrIndex];
 
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.pop()),
         title: const Text('Tasbih'),
         actions: [
-          // (#93) Target selector
-          PopupMenuButton<int>(
-            icon: const Icon(Icons.tune),
-            onSelected: (t) {
-              setState(() => _targetIndex = _targets.indexOf(t));
-              ref.read(appPreferencesProvider).saveTasbihTarget(t);
-            },
-            itemBuilder: (_) => _targets.map((t) => PopupMenuItem(
-              value: t,
-              child: Row(
-                children: [
-                  if (t == target) const Icon(Icons.check, size: 18, color: AppTheme.accent),
-                  if (t == target) const SizedBox(width: 8),
-                  Text('Target: $t'),
-                ],
-              ),
-            )).toList(),
+          IconButton(
+            icon: const Icon(Icons.list_alt_rounded),
+            onPressed: () => context.push('/tasbih-list'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.edit_rounded),
+            onPressed: () => _showEditDialog(tasbih.name, tasbih.target),
           ),
           IconButton(
             icon: const Icon(Icons.restart_alt_rounded),
             onPressed: () {
-              ref.read(tasbihCountProvider.notifier).reset();
+              ref.read(tasbihListProvider.notifier).reset(widget.tasbihId);
               HapticFeedback.mediumImpact();
             },
           ),
@@ -105,60 +163,22 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // Dhikr selector
-            Container(
-              height: 48,
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _dhikrs.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (ctx, i) {
-                  final selected = i == _dhikrIndex;
-                  return GestureDetector(
-                    // (#94) Reset counter when switching dhikr
-                    onTap: () {
-                      if (i != _dhikrIndex) {
-                        setState(() => _dhikrIndex = i);
-                        ref.read(tasbihCountProvider.notifier).reset();
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: selected ? AppTheme.accent : (isDark ? AppTheme.cardDark : AppTheme.cardLight),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: selected ? AppTheme.accentLight : (isDark ? AppTheme.borderDark : AppTheme.borderLight)),
-                      ),
-                      child: Text(_dhikrs[i].$2,
-                        style: TextStyle(
-                          color: selected ? Colors.white : (isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
-                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 13,
-                        )),
-                    ),
-                  );
-                },
-              ),
-            ),
-
             const Spacer(),
-
-            // Arabic text
-            Text(dhikr.$1,
+            
+            Text(tasbih.name,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: AppTheme.accent, height: 1.5),
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppTheme.accent, height: 1.5),
             ),
             const SizedBox(height: 4),
-            Text(dhikr.$3,
-              style: TextStyle(fontSize: 13, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+            Text('Custom Zikr',
+              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
             ),
 
             const SizedBox(height: 36),
 
             // Counter circle
             GestureDetector(
-              onTap: () => _onTap(count),
+              onTap: () => _onTap(count, target),
               child: ScaleTransition(
                 scale: _pulseAnim,
                 child: Container(

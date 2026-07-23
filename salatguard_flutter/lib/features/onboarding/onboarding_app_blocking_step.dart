@@ -29,13 +29,7 @@ class _OnboardingAppBlockingStepState extends ConsumerState<OnboardingAppBlockin
   bool _isSaving = false;
 
   int _getMaxApps() {
-    switch (widget.currentPlan) {
-      case Plan.free:
-        return 2;
-      case Plan.pro:
-      case Plan.family:
-        return 999;
-    }
+    return 999;
   }
 
   @override
@@ -244,9 +238,7 @@ class _OnboardingAppBlockingStepState extends ConsumerState<OnboardingAppBlockin
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      isFreePlan
-                          ? 'Select up to $maxApps apps to block during prayer times'
-                          : 'Select apps to block during prayer times',
+                      'Select apps to block during prayer times',
                       style: TextStyle(
                         fontSize: 14,
                         color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
@@ -261,9 +253,7 @@ class _OnboardingAppBlockingStepState extends ConsumerState<OnboardingAppBlockin
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          isFreePlan
-                              ? '${_selectedApps.length} / $maxApps selected'
-                              : '${_selectedApps.length} selected',
+                          '${_selectedApps.length} selected',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

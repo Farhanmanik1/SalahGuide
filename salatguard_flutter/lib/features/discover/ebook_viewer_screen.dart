@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import '../../data/repositories/content_repository.dart';
-import '../../services/ad_service.dart';
 
 class EbookViewerScreen extends StatelessWidget {
   final ContentItem item;
@@ -21,7 +20,6 @@ class EbookViewerScreen extends StatelessWidget {
               canShowScrollStatus: false,
             ),
           ),
-          const BannerAdWidget(),
         ],
       ),
     );

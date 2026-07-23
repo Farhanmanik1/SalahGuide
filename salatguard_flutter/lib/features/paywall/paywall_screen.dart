@@ -182,12 +182,12 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () => _openUrl('https://salahguide.app/terms'),
+                  onPressed: () => _openUrl('https://faaris.in/terms'),
                   child: Text('Terms of Service', style: TextStyle(fontSize: 11, color: subColor)),
                 ),
                 Text(' • ', style: TextStyle(color: subColor)),
                 TextButton(
-                  onPressed: () => _openUrl('https://salahguide.app/privacy'),
+                  onPressed: () => _openUrl('https://faaris.in/privacy'),
                   child: Text('Privacy Policy', style: TextStyle(fontSize: 11, color: subColor)),
                 ),
               ],

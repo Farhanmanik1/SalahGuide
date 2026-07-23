@@ -11,49 +11,6 @@ import '../paywall/upgrade_dialog.dart';
 import 'app_selection_screen.dart';
 import '../../domain/repositories/entitlements_repository.dart';
 import '../../data/local/icon_storage.dart';
-// (#20) State provider to avoid FutureBuilder in scroll view
-final _lockProviders = <String, NotifierProvider<FullPhoneLockNotifier, AsyncValue<bool>>>{};
-
-NotifierProvider<FullPhoneLockNotifier, AsyncValue<bool>> fullPhoneLockProvider(String userId) {
-  return _lockProviders.putIfAbsent(userId, 
-    () => NotifierProvider<FullPhoneLockNotifier, AsyncValue<bool>>(() => FullPhoneLockNotifier(userId)));
-}
-
-class FullPhoneLockNotifier extends Notifier<AsyncValue<bool>> {
-  final String userId;
-  FullPhoneLockNotifier(this.userId);
-
-  @override
-  AsyncValue<bool> build() {
-    _load();
-    return const AsyncValue.loading();
-  }
-
-  Future<void> _load() async {
-    try {
-      final repo = ref.read(appBlockingRepositoryProvider);
-      final isEnabled = await repo.isFullPhoneLockEnabled(userId);
-      state = AsyncValue.data(isEnabled);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<bool> setEnabled(bool enabled, Plan currentPlan) async {
-    final repo = ref.read(appBlockingRepositoryProvider);
-    try {
-      final success = await repo.setFullPhoneLock(
-        userId: userId,
-        enabled: enabled,
-        currentPlan: currentPlan,
-      );
-      if (success) state = AsyncValue.data(enabled);
-      return success;
-    } catch (e) {
-      return false;
-    }
-  }
-}
 
 class AppBlockingManager extends ConsumerWidget {
   const AppBlockingManager({Key? key}) : super(key: key);
@@ -131,38 +88,30 @@ class _AppBlockingManagerContentState extends ConsumerState<_AppBlockingManagerC
     WidgetRef ref,
     bool isDark,
   ) {
-    final currentPlan = subscription.activePlan;
-    final maxAllowed = repo.getMaxAppsAllowed(currentPlan);
     final currentCount = blockedApps.length;
-    final canAddMore = currentCount < maxAllowed;
-    final isUnlimited = maxAllowed >= 999;
-    final fullLockAsync = ref.watch(fullPhoneLockProvider(widget.userId));
-    final isFullLockEnabled = fullLockAsync.whenData((v) => v).value ?? false;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header — changes based on full phone lock mode
+          // Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    isFullLockEnabled ? 'Full Phone Lock - Allow Apps' : 'Block Apps During Prayer',
-                    style: const TextStyle(
+                  const Text(
+                    'Block Apps During Prayer',
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isFullLockEnabled
-                        ? (isUnlimited ? '$currentCount apps allowed (Unlimited)' : '$currentCount / $maxAllowed apps allowed')
-                        : (isUnlimited ? '$currentCount apps blocked (Unlimited)' : '$currentCount / $maxAllowed apps blocked'),
+                    '$currentCount apps blocked',
                     style: TextStyle(
                       fontSize: 13,
                       color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
@@ -170,60 +119,33 @@ class _AppBlockingManagerContentState extends ConsumerState<_AppBlockingManagerC
                   ),
                 ],
               ),
-              if (!isUnlimited)
-                TextButton(
-                  onPressed: () {
-                    UpgradeDialog.show(
-                      context: context,
-                      featureName: isFullLockEnabled ? 'Unlimited Allow Apps' : 'Unlimited App Blocking',
-                      description: isFullLockEnabled
-                          ? 'Allow more apps to run during full phone lock with the Pro plan.'
-                          : 'Block an unlimited number of apps to ensure complete focus during your prayers.',
-                      requiredPlan: Plan.pro,
-                    );
-                  },
-                  child: const Text('Upgrade', style: TextStyle(color: AppTheme.accentGold, fontWeight: FontWeight.bold)),
-                ),
             ],
           ),
           const SizedBox(height: 24),
 
-          // Add App Button — label changes based on mode
+          // Add App Button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: canAddMore
-                  ? () => _navigateToAddApp(context, blockedApps.map((a) => a.packageName).toList())
-                  : () {
-                      UpgradeDialog.show(
-                        context: context,
-                        featureName: 'More Apps',
-                        description: 'You have reached the limit of $maxAllowed apps on your current plan.',
-                        requiredPlan: Plan.pro,
-                      );
-                    },
+              onPressed: () => _navigateToAddApp(context, blockedApps.map((a) => a.packageName).toList()),
               icon: const Icon(Icons.add, size: 22),
-              label: Text(
-                isFullLockEnabled ? 'Add App to Allow' : 'Add App to Block',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              label: const Text(
+                'Add App to Block',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: canAddMore ? AppTheme.accent : (isDark ? AppTheme.borderDark : AppTheme.borderLight),
-                foregroundColor: canAddMore ? Colors.white : (isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                backgroundColor: AppTheme.accent,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 18),
               ),
             ),
           ),
           const SizedBox(height: 32),
 
-          // Pro Feature: Full Phone Lock
-          _buildFullPhoneLockOption(repo, currentPlan, isDark),
-          const SizedBox(height: 32),
-
-          // Apps List — label changes based on mode
-          Text(
-            isFullLockEnabled ? 'Currently Allowed Apps' : 'Currently Blocked Apps',
-            style: const TextStyle(
+          // Apps List
+          const Text(
+            'Currently Blocked Apps',
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -237,13 +159,13 @@ class _AppBlockingManagerContentState extends ConsumerState<_AppBlockingManagerC
                 child: Column(
                   children: [
                     Icon(
-                      isFullLockEnabled ? Icons.phonelink_lock : Icons.app_blocking_outlined,
+                      Icons.app_blocking_outlined,
                       size: 64,
                       color: isDark ? AppTheme.borderDark : AppTheme.borderLight,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      isFullLockEnabled ? 'No apps allowed yet' : 'No apps blocked yet',
+                      'No apps blocked yet',
                       style: TextStyle(
                         color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
                         fontSize: 16,
@@ -251,9 +173,7 @@ class _AppBlockingManagerContentState extends ConsumerState<_AppBlockingManagerC
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      isFullLockEnabled
-                          ? 'When full phone lock is enabled, all apps except those you add here will be blocked during prayer times.'
-                          : 'Add distracting apps like social media or games to block them automatically during prayer times.',
+                      'Add distracting apps like social media or games to block them automatically during prayer times.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
@@ -391,95 +311,5 @@ class _AppBlockingManagerContentState extends ConsumerState<_AppBlockingManagerC
     }
   }
 
-  Widget _buildFullPhoneLockOption(AppBlockingRepository repo, Plan currentPlan, bool isDark) {
-    final asyncState = ref.watch(fullPhoneLockProvider(widget.userId));
-    
-    return asyncState.when(
-      data: (isEnabled) {
-        return Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: isEnabled ? AppTheme.accent : (isDark ? AppTheme.borderDark : AppTheme.borderLight)),
-            borderRadius: BorderRadius.circular(16),
-            color: isEnabled ? AppTheme.accent.withAlpha(25) : (isDark ? AppTheme.cardDark : AppTheme.surfaceLight),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.phonelink_lock, size: 20, color: isEnabled ? AppTheme.accent : null),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Full Phone Lock',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        if (currentPlan == Plan.free) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.accentGold,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'PRO',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Blocks all apps except those you explicitly allow. Perfect for total focus during prayers.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: isEnabled,
-                onChanged: (value) async {
-                  if (currentPlan == Plan.free && value) {
-                    UpgradeDialog.show(
-                      context: context,
-                      featureName: 'Full Phone Lock',
-                      description: 'Lock your entire device during prayer time to eliminate all distractions.',
-                      requiredPlan: Plan.pro,
-                    );
-                    return;
-                  }
-                  
-                  final success = await ref.read(fullPhoneLockProvider(widget.userId).notifier).setEnabled(value, currentPlan);
-                  if (mounted && success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(value ? 'Full phone lock enabled' : 'Full phone lock disabled'),
-                        backgroundColor: AppTheme.success,
-                      ),
-                    );
-                  }
-                },
-                activeColor: AppTheme.accent,
-              ),
-            ],
-          ),
-        );
-      },
-      loading: () => const SizedBox(height: 72, child: Center(child: CircularProgressIndicator(color: AppTheme.accent))),
-      error: (_, __) => const SizedBox(),
-    );
-  }
+
 }

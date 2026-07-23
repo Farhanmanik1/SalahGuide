@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../../data/repositories/content_repository.dart';
-import '../../services/ad_service.dart';
 
 class LiveStreamScreen extends StatefulWidget {
   final ContentItem item;
@@ -80,7 +79,6 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> {
             ),
           ),
           const Spacer(),
-          const BannerAdWidget(),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/home/home_shell.dart';
 import '../features/tasbih/tasbih_screen.dart';
+import '../features/tasbih/tasbih_list_screen.dart';
 import '../features/asma/asma_screen.dart';
 import '../features/quran/quran_screen.dart';
 import '../features/namaz/namaz_guide_screen.dart';
@@ -93,14 +94,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/', builder: (_, __) => const HomeShell()),
       GoRoute(path: '/auth', builder: (_, __) => const AuthScreen()),
-      GoRoute(path: '/tasbih', builder: (_, __) => const TasbihScreen()),
+      GoRoute(
+        path: '/tasbih-list', 
+        builder: (_, __) => const TasbihListScreen()
+      ),
+      GoRoute(
+        path: '/tasbih', 
+        builder: (context, state) {
+          final id = state.uri.queryParameters['id'];
+          final prefs = ProviderScope.containerOf(context).read(appPreferencesProvider);
+          final String resolvedId = id ?? prefs.lastUsedTasbihId ?? 'default';
+          // Save this as last used
+          prefs.saveLastUsedTasbihId(resolvedId);
+          return TasbihScreen(tasbihId: resolvedId);
+        }
+      ),
       GoRoute(path: '/asma', builder: (_, __) => const AsmaScreen()),
       GoRoute(path: '/quran', builder: (_, __) => const QuranScreen()),
       GoRoute(
         path: '/quran/:number',
         builder: (_, state) {
           final n = int.tryParse(state.pathParameters['number'] ?? '1') ?? 1;
-          return QuranReaderScreen(surahNumber: n);
+          final ayahStr = state.uri.queryParameters['ayah'];
+          final ayah = ayahStr != null ? int.tryParse(ayahStr) : null;
+          return QuranReaderScreen(surahNumber: n, initialAyah: ayah);
         },
       ),
       GoRoute(path: '/namaz', builder: (_, __) => const NamazGuideScreen()),

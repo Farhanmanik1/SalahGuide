@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../data/repositories/content_repository.dart';
-import '../../services/ad_service.dart';
 import '../../domain/repositories/entitlements_repository.dart';
 import '../../services/monetization_manager.dart';
 import 'live_stream_screen.dart';
@@ -75,7 +74,6 @@ class DiscoverScreen extends ConsumerWidget {
             ),
           ),
           // Persistent Banner Ad (If applicable)
-          const BannerAdWidget(),
         ],
       ),
     );

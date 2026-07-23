@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../data/remote/hadith_api.dart';
 import '../../data/repositories/sync_repository.dart';
-import '../../services/ad_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN HADITH HUB SCREEN
@@ -209,7 +208,6 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
           ]),
         ),
       ]),
-      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }
@@ -434,7 +432,6 @@ class HadithDetailScreen extends ConsumerWidget {
           );
         },
       ),
-      bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }

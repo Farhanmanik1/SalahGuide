@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../domain/repositories/entitlements_repository.dart';
 import '../core/theme.dart';
-import 'ad_service.dart';
 
 class MonetizationManager {
   final Ref ref;
@@ -15,33 +14,13 @@ class MonetizationManager {
   MonetizationManager(this.ref);
 
   void onNavigate(BuildContext context) async {
-    final entitlementsAsync = ref.read(entitlementsProvider);
-    final entitlements = entitlementsAsync.value;
-
-    if (entitlements == null || !entitlements.showAds()) return;
-
-    _navigationCount++;
-
-    if (_navigationCount % 5 == 0) {
-      final rand = Random().nextBool();
-      
-      if (rand) {
-        try {
-          final adService = ref.read(adServiceProvider);
-          await adService?.showInterstitialAd();
-        } catch (e) {
-          _showInternalPromo(context);
-        }
-      } else {
-        _showInternalPromo(context);
-      }
-    }
+    // Completely free - do not show ads or promos
+    return;
   }
 
   void forceShowPromoOrPaywall(BuildContext context) {
-    // If we want to block them right away, maybe just push to Paywall immediately
-    // or try showing promo. Since it's a hard block, let's just push to paywall directly
-    context.push('/paywall');
+    // Completely free - do not push to paywall
+    return;
   }
 
   Future<void> _showInternalPromo(BuildContext context) async {

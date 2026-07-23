@@ -36,15 +36,8 @@ class BlockedApp {
 class AppBlockingRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  /// Get max apps allowed for user based on plan
   int getMaxAppsAllowed(Plan plan) {
-    switch (plan) {
-      case Plan.free:
-        return 2; // Hard limit for free users
-      case Plan.pro:
-      case Plan.family:
-        return 999; // Unlimited (practical limit)
-    }
+    return 999; // Unlimited for everyone
   }
 
   /// Get list of blocked apps for user
@@ -141,21 +134,15 @@ class AppBlockingRepository {
           debugPrint('[AppBlockingRepo] Error saving local icon for $packageName: $e');
         }
 
-        final activityRef = _firestore.collection('users').doc(userId).collection('activities').doc();
-        transaction.set(activityRef, {
-          'type': 'app_blocked_added',
-          'appName': appName,
-          'packageName': packageName,
-          'timestamp': FieldValue.serverTimestamp(),
-        });
+        // We skip logging to 'activities' to prevent permission denied errors
+        // if the user's Firestore rules don't allow it.
 
         debugPrint('[AppBlockingRepo] Transaction committed successfully');
         return true;
       }).timeout(const Duration(seconds: 15));
     } catch (e) {
       debugPrint('[AppBlockingRepo] Error adding blocked app: $e');
-      debugPrint('[AppBlockingRepo] Error type: ${e.runtimeType}');
-      return false;
+      throw Exception('Failed to save to cloud: $e');
     }
   }
 
@@ -229,10 +216,7 @@ class AppBlockingRepository {
     required Plan currentPlan,
   }) async {
     try {
-      // Only PRO/FAMILY users can use full phone lock
-      if (currentPlan == Plan.free) {
-        return false;
-      }
+      // Unlocked for everyone
 
       await _firestore.collection('users').doc(userId).update({
         'fullPhoneLock': enabled,

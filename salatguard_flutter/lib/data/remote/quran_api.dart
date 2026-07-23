@@ -18,22 +18,26 @@ class QuranApiService {
   }
 
   Future<QuranSurah> fetchSurah(int number) async {
-    final arabicFuture = _dio.get('/surah/$number/quran-uthmani');
+    final arabicFuture = _dio.get('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/$number.json');
     final transFuture  = _dio.get('/surah/$number/en.ahmedraza');
 
     final results = await Future.wait([arabicFuture, transFuture]);
-    final arabicData = results[0].data['data']['ayahs'] as List<dynamic>;
+    final arabicData = results[0].data['chapter'] as List<dynamic>;
     final transData  = results[1].data['data']['ayahs'] as List<dynamic>;
 
     final surahMeta = SurahMeta.fromJson(
-      results[0].data['data'] as Map<String, dynamic>
+      results[1].data['data'] as Map<String, dynamic>
     );
 
     final ayahs = List.generate(arabicData.length, (i) {
+      // Ensure we don't crash if length mismatches, though they should be 1:1
+      final arabicText = arabicData[i]['text'] as String;
+      final transText = i < transData.length ? transData[i]['text'] as String : "";
+      
       return AyahPair(
-        numberInSurah: arabicData[i]['numberInSurah'] as int,
-        arabic:        arabicData[i]['text'] as String,
-        translation:   transData[i]['text'] as String,
+        numberInSurah: arabicData[i]['verse'] as int,
+        arabic:        arabicText,
+        translation:   transText,
       );
     });
 

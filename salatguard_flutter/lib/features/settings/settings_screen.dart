@@ -52,43 +52,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final borderColor = isDark ? AppTheme.borderDark : AppTheme.borderLight;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(
+        title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w700)),
+        centerTitle: true,
+        elevation: 0,
+      ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         children: [
           // ── Authentication (top) ───────────────────────
           if (isAnonymous)
-            Column(
-              children: [
-                _settingsCard(cardBg, borderColor, [
-                  _navTile(
-                    icon: Icons.login_rounded,
-                    title: 'Sign In / Create Account',
-                    subtitle: 'Access your profile and save progress',
-                    onTap: () => context.push('/auth'),
-                    textColor: AppTheme.accent,
-                    subColor: subColor,
-                  ),
-                ]),
-                const SizedBox(height: 16),
-              ],
-            )
+            _settingsCard(cardBg, borderColor, [
+              _navTile(
+                icon: Icons.login_rounded,
+                title: 'Sign In / Create Account',
+                subtitle: 'Access your profile and save progress',
+                onTap: () => context.push('/auth'),
+                textColor: AppTheme.accent,
+                subColor: subColor,
+              ),
+            ])
           else
-            Column(
-              children: [
-                _settingsCard(cardBg, borderColor, [
-                  _navTile(
-                    icon: Icons.account_circle_outlined,
-                    title: user?.email ?? 'Account',
-                    subtitle: 'Signed in',
-                    onTap: null,
-                    textColor: textColor,
-                    subColor: subColor,
-                  ),
-                ]),
-                const SizedBox(height: 16),
-              ],
-            ),
+            _settingsCard(cardBg, borderColor, [
+              _navTile(
+                icon: Icons.account_circle_outlined,
+                title: user?.email ?? 'Account',
+                subtitle: 'Signed in',
+                onTap: null,
+                textColor: textColor,
+                subColor: subColor,
+              ),
+            ]),
 
           // ── Appearance ──────────────────────────────────
           _sectionTitle('Appearance', textColor),
@@ -105,7 +99,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subColor: subColor,
             ),
           ]),
-          const SizedBox(height: 16),
 
           // ── Prayer Settings ─────────────────────────────
           _sectionTitle('Prayer Settings', textColor),
@@ -123,7 +116,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               textColor: textColor,
               subColor: subColor,
             ),
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
 
             // (#75) Vibration — now persisted
             _switchTile(
@@ -138,7 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               textColor: textColor,
               subColor: subColor,
             ),
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
 
             // (#82) Manual Times toggle
             _switchTile(
@@ -155,7 +148,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subColor: subColor,
             ),
             if (prefs.useManualTimes) ...[
-              Divider(height: 1, color: borderColor),
+              Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
               // (#77) Prayer Times — now navigates to manual times screen
               _navTile(
                 icon: Icons.access_time_outlined,
@@ -166,12 +159,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subColor: subColor,
               ),
             ],
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
 
             // (#76) Calculation Method — now persisted & propagated
             _calculationMethodTile(prefs, textColor, subColor, borderColor),
           ]),
-          const SizedBox(height: 16),
 
           // ── Protection ─────────────────────────────────
           _sectionTitle('Protection', textColor),
@@ -184,8 +176,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onChanged: (v) async {
                 final entitlements = ref.read(entitlementsProvider).value;
                 if (entitlements != null && !entitlements.canUseFullPhoneLock()) {
-                  // Paywall interception
-                  ref.read(monetizationManagerProvider).forceShowPromoOrPaywall(context);
                   return;
                 }
                 await prefs.setLockEnabled(v);
@@ -194,7 +184,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               textColor: textColor,
               subColor: subColor,
             ),
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
             _navTile(
               icon: Icons.app_blocking_outlined,
               title: 'Manage Blocked Apps',
@@ -204,69 +194,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subColor: subColor,
             ),
           ]),
-          const SizedBox(height: 16),
 
-          // ── Subscription ───────────────────────────────
-          _sectionTitle('Subscription', textColor),
+          /*
+          // ── Family ───────────────────────────────
+          _sectionTitle('Family', textColor),
           _settingsCard(cardBg, borderColor, [
-            // (#80) Upgrade entry point
             _navTile(
-              icon: Icons.workspace_premium_outlined,
-              title: 'Manage Subscription',
-              subtitle: 'Upgrade to Pro or Family',
-              onTap: () => context.push('/paywall'),
+              icon: Icons.family_restroom,
+              title: 'Family Dashboard',
+              subtitle: 'Manage your 4 family members',
+              onTap: () => context.push('/family-dashboard'),
               textColor: textColor,
               subColor: subColor,
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.accent.withAlpha(25),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text('PRO', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700, fontSize: 11)),
-              ),
             ),
-            
-            // Family Plan Actions
-            Consumer(
-              builder: (context, ref, _) {
-                final subAsync = ref.watch(userSubscriptionProvider);
-                final plan = subAsync.value?.activePlan ?? Plan.free;
-
-                if (plan == Plan.family) {
-                  return Column(
-                    children: [
-                      Divider(height: 1, color: borderColor),
-                      _navTile(
-                        icon: Icons.family_restroom,
-                        title: 'Family Dashboard',
-                        subtitle: 'Manage your 4 family members',
-                        onTap: () => context.push('/family-dashboard'),
-                        textColor: textColor,
-                        subColor: subColor,
-                      ),
-                    ],
-                  );
-                } else if (plan == Plan.free) {
-                  return Column(
-                    children: [
-                      Divider(height: 1, color: borderColor),
-                      _navTile(
-                        icon: Icons.key_outlined,
-                        title: 'Claim Family Account',
-                        subtitle: 'Login with credentials from family head',
-                        onTap: () => context.push('/family-login'),
-                        textColor: textColor,
-                        subColor: subColor,
-                      ),
-                    ],
-                  );
-                }
-                return const SizedBox.shrink();
-              },
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
+            _navTile(
+              icon: Icons.key_outlined,
+              title: 'Claim Family Account',
+              subtitle: 'Login with credentials from family head',
+              onTap: () => context.push('/family-login'),
+              textColor: textColor,
+              subColor: subColor,
             ),
           ]),
-          const SizedBox(height: 16),
+          */
 
           // ── About ──────────────────────────────────────
           _sectionTitle('About', textColor),
@@ -276,20 +227,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               icon: Icons.privacy_tip_outlined,
               title: 'Privacy Policy',
               subtitle: '',
-              onTap: () => _openUrl('https://salahguide.app/privacy'),
+              onTap: () => _openUrl('https://faaris.in/privacy'),
               textColor: textColor,
               subColor: subColor,
             ),
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
             _navTile(
               icon: Icons.description_outlined,
               title: 'Terms of Service',
               subtitle: '',
-              onTap: () => _openUrl('https://salahguide.app/terms'),
+              onTap: () => _openUrl('https://faaris.in/terms'),
               textColor: textColor,
               subColor: subColor,
             ),
-            Divider(height: 1, color: borderColor),
+            Divider(height: 1, color: borderColor.withAlpha(120), indent: 70),
             // (#81) Dynamic version
             _navTile(
               icon: Icons.info_outline,
@@ -300,27 +251,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subColor: subColor,
             ),
           ]),
-          const SizedBox(height: 16),
 
           // (#79) Sign Out button — only for signed-in users
           if (!isAnonymous)
-            Column(
-              children: [
-                _settingsCard(cardBg, borderColor, [
-                  _navTile(
-                    icon: Icons.logout_rounded,
-                    title: 'Sign Out',
-                    subtitle: '',
-                    onTap: () => _showSignOutDialog(),
-                    textColor: AppTheme.error,
-                    subColor: subColor,
-                  ),
-                ]),
-                const SizedBox(height: 32),
-              ],
-            )
+            _settingsCard(cardBg, borderColor, [
+              _navTile(
+                icon: Icons.logout_rounded,
+                title: 'Sign Out',
+                subtitle: '',
+                onTap: () => _showSignOutDialog(),
+                textColor: AppTheme.error,
+                subColor: subColor,
+              ),
+            ])
           else
             const SizedBox(height: 32),
+            
+          const SizedBox(height: 32),
         ],
       ),
     );
@@ -329,18 +276,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   Widget _sectionTitle(String title, Color color) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 8),
-    child: Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color, letterSpacing: 0.5)),
+    padding: const EdgeInsets.only(left: 12, bottom: 10, top: 12),
+    child: Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+        color: color.withAlpha(150),
+        letterSpacing: 1.2,
+      ),
+    ),
   );
 
   Widget _settingsCard(Color bg, Color border, List<Widget> children) => Container(
+    margin: const EdgeInsets.only(bottom: 24),
     decoration: BoxDecoration(
       color: bg,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: border),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: border.withAlpha(150)),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withAlpha(10),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
     ),
-    child: Column(children: children),
+    child: Material(
+      color: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(children: children),
+      ),
+    ),
   );
+
+  Widget _buildIcon(IconData icon, Color color) {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: color.withAlpha(25),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: color, size: 20),
+    );
+  }
 
   Widget _switchTile({
     required IconData icon,
@@ -351,10 +332,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required Color textColor,
     required Color subColor,
   }) => ListTile(
-    leading: Icon(icon, color: AppTheme.accent, size: 22),
-    title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: textColor)),
-    subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(fontSize: 12, color: subColor)) : null,
-    trailing: Switch(value: value, onChanged: onChanged),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    leading: _buildIcon(icon, AppTheme.accent),
+    title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textColor)),
+    subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(fontSize: 13, color: subColor)) : null,
+    trailing: Switch(
+      value: value,
+      onChanged: onChanged,
+      activeColor: AppTheme.accent,
+    ),
   );
 
   Widget _navTile({
@@ -365,16 +351,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required Color textColor,
     required Color subColor,
     Widget? trailing,
-  }) => ListTile(
-    leading: Icon(icon, color: textColor == AppTheme.error ? AppTheme.error : AppTheme.accent, size: 22),
-    title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: textColor)),
-    subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(fontSize: 12, color: subColor)) : null,
-    trailing: trailing ?? (onTap != null ? Icon(Icons.chevron_right, color: subColor) : null),
-    onTap: onTap,
-  );
+  }) {
+    final iconColor = textColor == AppTheme.error ? AppTheme.error : AppTheme.accent;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: _buildIcon(icon, iconColor),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textColor)),
+      subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(fontSize: 13, color: subColor)) : null,
+      trailing: trailing ?? (onTap != null ? Icon(Icons.arrow_forward_ios_rounded, size: 16, color: subColor.withAlpha(150)) : null),
+      onTap: onTap,
+    );
+  }
 
   /// (#76) Calculation Method dropdown — persisted and propagated to prayer API
   Widget _calculationMethodTile(AppPreferences prefs, Color textColor, Color subColor, Color borderColor) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final methods = {
       1: 'Hanafi',
       2: 'Shafi/Maliki/Hanbali',
@@ -383,20 +374,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       5: 'Egypt',
     };
     return ListTile(
-      leading: const Icon(Icons.calculate_outlined, color: AppTheme.accent, size: 22),
-      title: Text('Calculation Method', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: textColor)),
-      subtitle: Text(methods[prefs.calculationMethod] ?? 'Hanafi', style: TextStyle(fontSize: 12, color: subColor)),
-      trailing: DropdownButton<int>(
-        value: prefs.calculationMethod,
-        underline: const SizedBox(),
-        items: methods.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 13)))).toList(),
-        onChanged: (v) async {
-          if (v != null) {
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: _buildIcon(Icons.calculate_outlined, AppTheme.accent),
+      title: Text('Calculation Method', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textColor)),
+      subtitle: Text(methods[prefs.calculationMethod] ?? 'Hanafi', style: TextStyle(fontSize: 13, color: subColor)),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppTheme.accent.withAlpha(20),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: PopupMenuButton<int>(
+          initialValue: prefs.calculationMethod,
+          offset: const Offset(0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Change', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accent)),
+              SizedBox(width: 4),
+              Icon(Icons.arrow_drop_down_rounded, color: AppTheme.accent, size: 20),
+            ],
+          ),
+          itemBuilder: (context) => methods.entries.map((e) => PopupMenuItem(
+            value: e.key,
+            child: Text(
+              e.value, 
+              style: TextStyle(
+                color: prefs.calculationMethod == e.key ? AppTheme.accent : textColor, 
+                fontWeight: prefs.calculationMethod == e.key ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13,
+              )
+            ),
+          )).toList(),
+          onSelected: (v) async {
             await prefs.setCalculationMethod(v);
             ref.read(manualTimesVersionProvider.notifier).increment();
             setState(() {});
-          }
-        },
+          },
+        ),
       ),
     );
   }

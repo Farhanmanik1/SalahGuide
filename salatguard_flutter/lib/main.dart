@@ -112,7 +112,7 @@ class _SalatGuardAppState extends ConsumerState<SalatGuardApp> {
     final router = ref.watch(routerProvider);
     
     return MaterialApp.router(
-      title: 'SalahGuard',
+      title: 'Faaris',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,

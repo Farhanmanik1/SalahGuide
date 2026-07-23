@@ -15,7 +15,6 @@ import '../../data/repositories/app_blocking_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/user_repository.dart';
 
-import '../../services/ad_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -53,12 +52,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     if (!mounted || _coords == null) return;
     try {
       final uid = await ref.read(userIdProvider.future);
-      if (uid.isEmpty) return;
+      if (!mounted || uid.isEmpty) return;
 
       final pt = await ref.read(prayerTimesProvider(_coords!).future);
+      if (!mounted) return;
       final apps = await ref.read(blockedAppsProvider(uid).future);
-      final fullLock = await ref.read(fullPhoneLockStatusProvider(uid).future);
-
+      if (!mounted) return;
       final prefs = ref.read(appPreferencesProvider);
       await ref.read(prayerLockServiceProvider).start(
         prefs: prefs,
@@ -68,7 +67,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         maghrib: pt.maghrib,
         isha: pt.isha,
         blockedApps: apps.map((a) => a.packageName).toList(),
-        fullPhoneLock: fullLock,
+        fullPhoneLock: false, // Feature removed
       );
     } catch (e) {
       debugPrint('Error starting prayer lock service: $e');
@@ -134,15 +133,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Future<void> _fetchLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
       if (!serviceEnabled) { setState(() => _locationError = 'Location services disabled'); return; }
       LocationPermission perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (!mounted) return;
       if (perm == LocationPermission.deniedForever) { setState(() => _locationError = 'Location permission denied'); return; }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.low);
+      if (!mounted) return;
       setState(() => _coords = (pos.latitude, pos.longitude));
       // Seed the native service now that we have coordinates
       _startLockService();
-    } catch (e) { setState(() => _locationError = '$e'); }
+    } catch (e) { 
+      if (!mounted) return;
+      setState(() => _locationError = '$e'); 
+    }
   }
 
   @override
@@ -152,10 +157,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final userIdAsync = ref.watch(userIdProvider);
     final uid = userIdAsync.value;
     if (uid != null && uid.isNotEmpty) {
-      ref.listen(blockedAppsProvider(uid), (_, __) => _startLockService());
-      ref.listen(fullPhoneLockStatusProvider(uid), (_, __) => _startLockService());
+      // Listen to changes safely by creating a combined provider or ensuring we don't conditionally listen in a way that breaks Riverpod
+      // Actually, we can just watch the values and call _startLockService when they change using a Provider that handles the side effect, 
+      // but to avoid the `ref.listen` bug during back navigations, we'll listen carefully without fullPhoneLockStatusProvider.
+      ref.listen(blockedAppsProvider(uid), (prev, next) {
+        if (prev != next) _startLockService();
+      });
       if (_coords != null) {
-        ref.listen(prayerTimesProvider(_coords!), (_, __) => _startLockService());
+        ref.listen(prayerTimesProvider(_coords!), (prev, next) {
+           if (prev != next) _startLockService();
+        });
       }
     }
 
@@ -169,7 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           SliverAppBar(
             pinned: true,
             backgroundColor: isDark ? AppTheme.bgDark : AppTheme.bgLight,
-            title: Text('SalahGuard',
+            title: Text('Faaris',
               style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 20,
                 color: isDark ? AppTheme.textDark : AppTheme.textLight)),
             actions: [
@@ -234,7 +245,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         ],
       ),
     ),
-    const BannerAdWidget(),
   ],
 ),
 );

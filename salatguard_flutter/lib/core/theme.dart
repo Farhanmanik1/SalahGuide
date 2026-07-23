@@ -65,8 +65,11 @@ class AppTheme {
       backgroundColor: bg,
       foregroundColor: Colors.white,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      minimumSize: const Size(88, 48),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      alignment: Alignment.center,
       textStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
     ),
   );

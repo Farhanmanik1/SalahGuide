@@ -1,4 +1,4 @@
-package com.example.salatguard_flutter
+package com.faaris.app
 
 import android.app.*
 import android.app.usage.UsageStatsManager
@@ -218,6 +218,10 @@ class AppLockService : Service() {
             editor.putBoolean("fullPhoneLock", fullPhoneLock)
         }
         
+        // Reset snooze timer when settings are manually updated (helps with testing!)
+        snoozedUntilMs = 0
+        editor.putLong("snoozedUntilMs", 0)
+        
         editor.apply()
         Log.d("SalatGuard", "Times loaded: $prayerTimes, Blocked apps: $restrictedApps, Full lock: $fullPhoneLock")
     }
@@ -253,53 +257,45 @@ class AppLockService : Service() {
     }
 
     // ── Foreground app detection ──────────────────────────────────────────
-    private var lastKnownTopApp: String? = null
-
     private fun getTopApp(): String? {
         try {
             val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
             val now = System.currentTimeMillis()
-
-            // If we don't know the top app (e.g. service just started), query the last 15 minutes to find what's open.
-            // Otherwise, just query the last 2 seconds to efficiently catch instant changes.
-            val queryStart = if (lastKnownTopApp == null) now - (15 * 60 * 1000) else now - 2_000
-
-            var hasRecentEvents = false
-            try {
-                val events = usm.queryEvents(queryStart, now)
-                val event = android.app.usage.UsageEvents.Event()
-                while (events.hasNextEvent()) {
-                    hasRecentEvents = true
-                    events.getNextEvent(event)
-                    if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
-                        lastKnownTopApp = event.packageName
-                    } else if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED ||
-                               event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED) {
-                        if (lastKnownTopApp == event.packageName) {
-                            lastKnownTopApp = null
-                        }
+            
+            // 1. Query events to find the most recent ACTIVITY_RESUMED
+            // We use a generous 12-hour window to catch apps opened a long time ago
+            val events = usm.queryEvents(now - (12 * 60 * 60 * 1000), now)
+            
+            var topApp: String? = null
+            var latestTime = 0L
+            val event = android.app.usage.UsageEvents.Event()
+            
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                // We only care about what was most recently resumed. 
+                // Even if it was briefly paused (e.g., by the notification shade), it remains the top app!
+                if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                    if (event.timeStamp > latestTime) {
+                        latestTime = event.timeStamp
+                        topApp = event.packageName
                     }
                 }
-            } catch (_: Exception) {}
-
-            // Strategy 1: Highly reliable stateful tracking
-            if (lastKnownTopApp != null) {
-                Log.d("SalatGuard", "topApp (stateful)=${lastKnownTopApp}")
-                return lastKnownTopApp
             }
+            
+            if (topApp != null) return topApp
 
-            // Strategy 2: Fallback to daily aggregate if NO recent events occurred and cache is mysteriously empty
-            if (!hasRecentEvents) {
-                val topApp = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
-                    ?.filter { it.lastTimeUsed > 0 }
-                    ?.maxByOrNull { it.lastTimeUsed }
-                    ?.packageName
-                Log.d("SalatGuard", "topApp (fallback)=${topApp}")
-                return topApp
+            // 2. Fallback: If no resume events in 12 hours, use general usage stats
+            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - (1000 * 60 * 10), now)
+            var maxTime = 0L
+            for (stat in stats) {
+                if (stat.lastTimeUsed > maxTime) {
+                    maxTime = stat.lastTimeUsed
+                    topApp = stat.packageName
+                }
             }
-
-            return null
+            return topApp
         } catch (e: Exception) {
+            e.printStackTrace()
             Log.e("SalatGuard", "getTopApp failed", e)
             return null
         }
@@ -394,27 +390,26 @@ class AppLockService : Service() {
             Color.parseColor("#FFFF4444"), bold = true).pad(32, 60, 32, 0))
 
         root.addView(label(
-            "Read the following oath before Allah (SWT).\nOnly proceed for a REAL emergency.\nاللہ (SWT) کے سامنے درج ذیل حلف پڑھیں۔ صرف حقیقی مجبوری کے لیے آگے بڑھیں۔",
+            "Please confirm honestly before Allah (SWT).\nOnly proceed for a REAL emergency.\nاللہ (SWT) کے سامنے ایمانداری سے تصدیق کریں۔ صرف حقیقی مجبوری کے لیے آگے بڑھیں۔",
             12f, Color.parseColor("#CCFFFFFF")).pad(32, 16, 32, 0))
 
-        // Oath box
+        // Confirmation box
         val box = vBox(Color.parseColor("#FF2A0000"), Gravity.CENTER)
             .marginPad(32, 20, 32, 0, 28, 24, 28, 24)
-        box.addView(label("وَاللَّهِ الْعَظِيمِ", 20f, gold(), bold = true))
+        box.addView(label("إِنَّ اللَّهَ يَرَاكَ", 20f, gold(), bold = true))
         box.addView(label(
-            "\"I swear by Allah the Most High that this is\n" +
-            "a genuine emergency. I am not using this oath\n" +
-            "to escape my prayer out of desire or laziness.\n" +
-            "Allah witnesses my heart and I will be judged.\"\n\n" +
-            "\"میں اللہ تعالیٰ کی قسم کھاتا ہوں کہ یہ ایک حقیقی مجبوری ہے۔ میں اس حلف کو اپنی خواہش یا سستی کی وجہ سے نماز سے بچنے کے لیے استعمال نہیں کر رہا ہوں۔ اللہ میرے دل کا گواہ ہے اور میرا احتساب ہوگا۔\"",
+            "\"I confirm that this is a genuine emergency.\n" +
+            "I am not unlocking to escape my prayer out of\n" +
+            "desire or laziness. Allah is watching me.\"\n\n" +
+            "\"میں تصدیق کرتا ہوں کہ یہ ایک حقیقی مجبوری ہے۔ میں اپنی خواہش یا سستی کی وجہ سے نماز سے بچنے کے لیے انلاک نہیں کر رہا ہوں۔ اللہ مجھے دیکھ رہا ہے۔\"",
             12f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
         root.addView(box)
 
-        root.addView(label("A false oath (يمين غموس) is a major sin (كبيرة).\nجھوٹی قسم ایک کبیرہ گناہ ہے۔",
+        root.addView(label("Be honest with yourself.\nاپنے ساتھ ایماندار رہیں۔",
             11f, Color.parseColor("#88FFFFFF")).pad(32, 12, 32, 4))
 
         // Confirm — red
-        val confirmBtn = chip("أُقسم بالله  —  I swear — میں قسم کھاتا ہوں",
+        val confirmBtn = chip("I Confirm — میں تصدیق کرتا ہوں",
             Color.parseColor("#FFCC0000"), Color.WHITE)
         confirmBtn.setOnClickListener { emergencyUnlock() }
         root.addView(confirmBtn.marginPad(32, 20, 32, 0, 36, 36, 36, 36))
@@ -528,17 +523,17 @@ class AppLockService : Service() {
         root.addView(label("\uD83D\uDE4F", 52f, Color.WHITE).pad(0, 60, 0, 0))
         root.addView(label("Confirm Your Prayer\nاپنی نماز کی تصدیق کریں", 20f, Color.WHITE, bold = true).pad(32, 16, 32, 0))
         root.addView(label(
-            "Before unlocking, swear by Allah (SWT)\nthat you have completed your prayer:\nانلاک کرنے سے پہلے، اللہ (SWT) کی قسم کھائیں کہ آپ نے نماز مکمل کر لی ہے:",
+            "Please confirm that you have completed your prayer:\nبراہ کرم تصدیق کریں کہ آپ نے اپنی نماز مکمل کر لی ہے:",
             12f, Color.parseColor("#CCFFFFFF")).pad(32, 14, 32, 0))
 
         val box = vBox(Color.parseColor("#FF002A12"), Gravity.CENTER)
             .marginPad(32, 16, 32, 0, 28, 20, 28, 20)
-        box.addView(label("\u0648\u064E\u0627\u0644\u0644\u064E\u0651\u0647\u0650 \u0627\u0644\u0652\u0639\u064E\u0638\u0650\u064A\u0645\u0650", 20f, gold(), bold = true))
+        box.addView(label("إِنَّ اللَّهَ يَرَاكَ", 20f, gold(), bold = true))
         box.addView(label(
-            "\"I swear by Allah the Most High that I have\n" +
-            "completed my $activePrayerName prayer sincerely\n" +
-            "and am now closing this app. Allah is my witness.\"\n\n" +
-            "\"میں اللہ تعالیٰ کی قسم کھاتا ہوں کہ میں نے اپنی $activePrayerName کی نماز خلوص نیت سے مکمل کر لی ہے اور اب اس ایپ کو بند کر رہا ہوں۔ اللہ میرا گواہ ہے۔\"",
+            "\"I confirm that I have completed my $activePrayerName prayer\n" +
+            "sincerely and am now closing this app. Allah is watching me.\"\n\n" +
+            "\"میں تصدیق کرتا ہوں کہ میں نے اپنی $activePrayerName کی نماز خلوص نیت سے\n" +
+            "مکمل کر لی ہے اور اب اس ایپ کو بند کر رہا ہوں۔ اللہ مجھے دیکھ رہا ہے۔\"",
             12f, Color.parseColor("#DDFFFFFF")).pad(0, 12, 0, 0))
         root.addView(box)
 
@@ -547,7 +542,7 @@ class AppLockService : Service() {
 
         // Confirm prayer — green
         val confirmBtn = chip(
-            "\uD83C\uDF19  \u0623\u064F\u0642\u0633\u0645 \u0628\u0627\u0644\u0644\u0647  \u2014  I prayed (میں نے پڑھ لی)",
+            "\uD83C\uDF19  \u2714\uFE0F  \u2014  I prayed (میں نے پڑھ لی)",
             Color.parseColor("#FF1B6B3A"), Color.WHITE)
         confirmBtn.setOnClickListener { emergencyUnlock() }
         root.addView(confirmBtn.marginPad(32, 16, 32, 0, 36, 36, 36, 36))

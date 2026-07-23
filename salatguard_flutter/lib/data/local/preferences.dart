@@ -3,17 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 
+import '../../features/tasbih/models/custom_tasbih.dart';
+
 class AppPreferences {
   final SharedPreferences _prefs;
   AppPreferences(this._prefs);
 
   // ── Tasbih ────────────────────────────────────────────────────────────────
-  int get tasbihCount => _prefs.getInt('tasbih_count') ?? 0;
-  Future<void> saveTasbihCount(int count) => _prefs.setInt('tasbih_count', count);
+  List<CustomTasbih> get customTasbihs {
+    final raw = _prefs.getString('custom_tasbihs');
+    if (raw == null) return [CustomTasbih(id: 'default', name: 'My Tasbih', target: 33, count: 0)];
+    try {
+      final List decoded = json.decode(raw);
+      return decoded.map((e) => CustomTasbih.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (_) {
+      return [CustomTasbih(id: 'default', name: 'My Tasbih', target: 33, count: 0)];
+    }
+  }
 
-  // (#93) Tasbih target
-  int get tasbihTarget => _prefs.getInt('tasbih_target') ?? 33;
-  Future<void> saveTasbihTarget(int target) => _prefs.setInt('tasbih_target', target);
+  Future<void> saveCustomTasbihs(List<CustomTasbih> tasbihs) {
+    return _prefs.setString('custom_tasbihs', json.encode(tasbihs.map((e) => e.toJson()).toList()));
+  }
+
+  String? get lastUsedTasbihId => _prefs.getString('last_used_tasbih_id');
+  Future<void> saveLastUsedTasbihId(String id) => _prefs.setString('last_used_tasbih_id', id);
 
   // ── Font size (Quran) ─────────────────────────────────────────────────────
   double get quranFontSize => _prefs.getDouble('quran_font_size') ?? 22.0;
@@ -34,13 +47,21 @@ class AppPreferences {
       (_prefs.getStringList('bookmarks') ?? []).toSet();
 
   Future<void> toggleBookmark(String key) async {
-    final current = bookmarks;
-    if (current.contains(key)) current.remove(key);
-    else current.add(key);
-    await _prefs.setStringList('bookmarks', current.toList());
+    final current = bookmarks.toList();
+    // Check if the bookmark exists (legacy format `key` or new format `key|...`)
+    final existingIndex = current.indexWhere((b) => b == key || b.startsWith('$key|'));
+    
+    if (existingIndex >= 0) {
+      current.removeAt(existingIndex);
+    } else {
+      current.add('$key|${DateTime.now().toIso8601String()}');
+    }
+    await _prefs.setStringList('bookmarks', current);
   }
 
-  bool isBookmarked(String key) => bookmarks.contains(key);
+  bool isBookmarked(String key) {
+    return bookmarks.any((b) => b == key || b.startsWith('$key|'));
+  }
 
   // ── Quran Streak ──────────────────────────────────────────────────────────
   int get quranStreak => _prefs.getInt('quran_streak') ?? 0;

@@ -13,69 +13,48 @@ class EntitlementsRepository {
 
   /// (#2) Now accepts actual blocked count instead of hardcoding 2
   bool canBlockMoreApps(int currentCount) {
-    return currentCount < _planDetails.maxAppsToBlock;
+    return true; // Unlocked for all
   }
 
   bool canUseFullPhoneLock() {
-    return _planDetails.fullPhoneLock;
+    return true; // Unlocked for all
   }
 
   bool canCustomizeLockDurations() {
-    return _planDetails.customDurations;
+    return true; // Unlocked for all
   }
 
   bool canUseAdvancedScheduling() {
-    return _planDetails.advancedScheduling;
+    return true; // Unlocked for all
   }
 
   bool hasStreakTracking() {
-    return _planDetails.streakTracking;
+    return true; // Unlocked for all
   }
 
   bool hasAnalytics() {
-    return _planDetails.analytics;
+    return true; // Unlocked for all
   }
 
   bool showAds() {
-    return !_planDetails.noAds;
+    return false; // Ad-free for all
   }
 
   bool canCreateFamily() {
-    return subscription.activePlan == Plan.family;
+    return true; // Unlocked for all
   }
 
   int getMaxFamilyMembers() {
-    return _planDetails.maxFamilyMembers;
+    return 4; // Max family members for all
   }
 
   String getUpgradeMessage(String feature) {
-    final currentPlan = subscription.activePlan;
-    if (currentPlan == Plan.free) {
-      return 'Upgrade to Pro to unlock $feature';
-    } else if (currentPlan == Plan.pro) {
-      return 'Upgrade to Family Plan to unlock $feature';
-    }
-    return '';
+    return ''; // No upgrade messages
   }
 
   /// (#2) Fixed — accepts actual current count for app_blocking check
   bool shouldShowUpgradeFor(String feature, {int currentBlockedCount = 0}) {
-    switch (feature) {
-      case 'app_blocking':
-        return !canBlockMoreApps(currentBlockedCount);
-      case 'full_lock':
-        return !canUseFullPhoneLock();
-      case 'custom_durations':
-        return !canCustomizeLockDurations();
-      case 'advanced_scheduling':
-        return !canUseAdvancedScheduling();
-      case 'analytics':
-        return !hasAnalytics();
-      case 'family':
-        return !canCreateFamily();
-      default:
-        return false;
-    }
+    return false; // Never show upgrades
   }
 }
 

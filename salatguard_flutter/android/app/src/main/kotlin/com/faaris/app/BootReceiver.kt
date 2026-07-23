@@ -1,4 +1,4 @@
-package com.example.salatguard_flutter
+package com.faaris.app
 
 import android.content.BroadcastReceiver
 import android.content.Context
