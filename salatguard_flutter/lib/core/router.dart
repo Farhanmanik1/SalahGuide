@@ -6,6 +6,7 @@ import '../features/tasbih/tasbih_screen.dart';
 import '../features/tasbih/tasbih_list_screen.dart';
 import '../features/asma/asma_screen.dart';
 import '../features/quran/quran_screen.dart';
+import '../features/quran/juz_reader_screen.dart';
 import '../features/namaz/namaz_guide_screen.dart';
 import '../features/hadith/hadith_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -118,6 +119,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           final ayahStr = state.uri.queryParameters['ayah'];
           final ayah = ayahStr != null ? int.tryParse(ayahStr) : null;
           return QuranReaderScreen(surahNumber: n, initialAyah: ayah);
+        },
+      ),
+      GoRoute(
+        path: '/quran/juz/:number',
+        builder: (_, state) {
+          final n = int.tryParse(state.pathParameters['number'] ?? '1') ?? 1;
+          return JuzReaderScreen(juzNumber: n);
         },
       ),
       GoRoute(path: '/namaz', builder: (_, __) => const NamazGuideScreen()),

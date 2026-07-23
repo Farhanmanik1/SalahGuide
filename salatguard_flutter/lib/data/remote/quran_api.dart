@@ -43,6 +43,13 @@ class QuranApiService {
 
     return QuranSurah(meta: surahMeta, ayahs: ayahs);
   }
+  Future<QuranJuz> fetchJuz(int number) async {
+    final response = await _dio.get('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/juzs/$number.json');
+    final data = response.data['juzs'] as List<dynamic>;
+    
+    final ayahs = data.map((j) => JuzAyah.fromJson(j as Map<String, dynamic>)).toList();
+    return QuranJuz(juzNumber: number, ayahs: ayahs);
+  }
 }
 
 final quranApiProvider = Provider<QuranApiService>((_) => QuranApiService());

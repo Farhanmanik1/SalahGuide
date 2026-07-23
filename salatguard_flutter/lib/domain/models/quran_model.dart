@@ -54,3 +54,31 @@ class BookmarkedAyah {
     required this.arabicSnippet,
   });
 }
+
+class JuzAyah {
+  final int chapter;
+  final int verse;
+  final String text;
+
+  const JuzAyah({
+    required this.chapter,
+    required this.verse,
+    required this.text,
+  });
+
+  factory JuzAyah.fromJson(Map<String, dynamic> j) => JuzAyah(
+    chapter: j['chapter'] as int,
+    verse: j['verse'] as int,
+    text: j['text'] as String,
+  );
+}
+
+class QuranJuz {
+  final int juzNumber;
+  final List<JuzAyah> ayahs;
+
+  const QuranJuz({
+    required this.juzNumber,
+    required this.ayahs,
+  });
+}

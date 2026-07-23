@@ -38,7 +38,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
   String _search = '';
 
   @override
-  void initState() { super.initState(); _tabs = TabController(length: 2, vsync: this); }
+  void initState() { super.initState(); _tabs = TabController(length: 3, vsync: this); }
   @override
   void dispose() { _tabs.dispose(); super.dispose(); }
 
@@ -98,6 +98,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
           controller: _tabs,
           tabs: [
             const Tab(text: 'Surahs'),
+            const Tab(text: 'Paras (Juz)'),
             Tab(text: 'Bookmarks (${prefs.bookmarks.length})'),
           ],
         ),
@@ -280,6 +281,42 @@ class _QuranScreenState extends ConsumerState<QuranScreen> with SingleTickerProv
               )),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ]);
+          },
+        ),
+
+        // ── Juz / Para List ──
+        ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: 30,
+          itemBuilder: (ctx, i) {
+            final juzNumber = i + 1;
+            return GestureDetector(
+              onTap: () => context.push('/quran/juz/$juzNumber'),
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? AppTheme.cardDark : AppTheme.surfaceLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: isDark ? AppTheme.borderDark : AppTheme.borderLight),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 40, height: 40,
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold.withAlpha(25),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.gold.withAlpha(51)),
+                    ),
+                    child: Center(child: Text('$juzNumber',
+                      style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 14))),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text('Para $juzNumber', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight),
+                ]),
+              ),
+            );
           },
         ),
 

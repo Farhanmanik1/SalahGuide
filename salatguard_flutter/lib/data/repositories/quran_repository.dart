@@ -172,6 +172,32 @@ class QuranRepository {
       }).toList(),
     );
   }
+
+  Future<QuranJuz> getJuz(int juzNumber) async {
+    // 1. Local DB Cache
+    final cached = await _db.getQuranJuz(juzNumber);
+    if (cached != null) {
+      final ayahs = cached.map((a) => JuzAyah(
+        chapter: a['chapter'] as int,
+        verse: a['verse'] as int,
+        text: a['text'] as String,
+      )).toList();
+      return QuranJuz(juzNumber: juzNumber, ayahs: ayahs);
+    }
+
+    // 2. Network
+    final juz = await _api.fetchJuz(juzNumber);
+    
+    // Save to DB
+    final ayahsMap = juz.ayahs.map((a) => {
+      'chapter': a.chapter,
+      'verse': a.verse,
+      'text': a.text,
+    }).toList();
+    await _db.saveQuranJuz(juzNumber, ayahsMap);
+
+    return juz;
+  }
 }
 
 final quranRepositoryProvider = Provider<QuranRepository>((ref) {
@@ -184,6 +210,10 @@ final surahListProvider = FutureProvider<List<SurahMeta>>((ref) {
 
 final surahDetailProvider = FutureProvider.family<QuranSurah, int>((ref, number) {
   return ref.watch(quranRepositoryProvider).getSurah(number);
+});
+
+final juzDetailProvider = FutureProvider.family<QuranJuz, int>((ref, number) {
+  return ref.watch(quranRepositoryProvider).getJuz(number);
 });
 
 /// Whether the full Quran (114 surahs) is cached offline

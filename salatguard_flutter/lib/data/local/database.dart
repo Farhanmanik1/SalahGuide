@@ -17,15 +17,17 @@ class AppDatabase {
     final path = join(await getDatabasesPath(), AppConstants.dbName);
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await _createPrayerTable(db);
         await _createQuranTable(db);
         await _createHadithTable(db);
+        await _createJuzTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createQuranTable(db);
         if (oldVersion < 3) await _createHadithTable(db);
+        if (oldVersion < 4) await _createJuzTable(db);
       },
     );
   }
@@ -58,6 +60,13 @@ class AppDatabase {
       hadith_id  INTEGER NOT NULL,
       data_json  TEXT NOT NULL,
       PRIMARY KEY (collection, hadith_id)
+    )
+  ''');
+
+  Future<void> _createJuzTable(Database db) => db.execute('''
+    CREATE TABLE IF NOT EXISTS quran_juz_cache (
+      juz_number INTEGER PRIMARY KEY,
+      ayahs_json TEXT NOT NULL
     )
   ''');
 
@@ -115,6 +124,25 @@ class AppDatabase {
   Future<void> clearQuranCache() async {
     final db = await database;
     await db.delete('quran_cache');
+    await db.delete('quran_juz_cache');
+  }
+
+  // ── Juz Cache ───────────────────────────────────────────────────────────────
+
+  Future<void> saveQuranJuz(int juzNumber, List<Map<String, dynamic>> ayahs) async {
+    final db = await database;
+    await db.insert('quran_juz_cache', {
+      'juz_number': juzNumber,
+      'ayahs_json': jsonEncode(ayahs),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, dynamic>>?> getQuranJuz(int juzNumber) async {
+    final db = await database;
+    final rows = await db.query('quran_juz_cache', where: 'juz_number = ?', whereArgs: [juzNumber], limit: 1);
+    if (rows.isEmpty) return null;
+    final jsonList = jsonDecode(rows.first['ayahs_json'] as String) as List<dynamic>;
+    return jsonList.cast<Map<String, dynamic>>();
   }
 
   // ── Hadith Cache ─────────────────────────────────────────────────────────────
