@@ -41,10 +41,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       route: '/quran',
     ),
     _OnboardingStep(
-      title: '📜 Explore Hadith',
-      description: 'Browse 22,000+ authentic hadith narrations\n\nTap to discover Islamic wisdom',
+      title: '📜 Bahar-e-Shariat',
+      description: 'Comprehensive guide to Islamic law & rulings (Coming Soon)',
       icon: Icons.auto_stories,
-      action: 'Open Hadith',
+      action: 'Open Bahar-e-Shariat',
       route: '/hadith',
     ),
     _OnboardingStep(

@@ -21,15 +21,29 @@ import '../features/compass/compass_screen.dart';
 import '../features/paywall/paywall_screen.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/local/preferences.dart';
+import '../features/force_update/force_update_provider.dart';
+import '../features/force_update/force_update_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
   final prefs = ref.watch(appPreferencesProvider);
+  final forceUpdateAsync = ref.watch(forceUpdateProvider);
 
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
+      final isUpdateRequired = forceUpdateAsync.valueOrNull ?? false;
+
       final path = state.uri.path;
+      
+      // If update is required, lock them to force update screen
+      if (isUpdateRequired) {
+        if (path != '/force-update') return '/force-update';
+        return null;
+      }
+      
+      // If they are on force-update but don't need to be, send home
+      if (path == '/force-update') return '/';
       if (!prefs.onboardingDone) {
         // Always allow onboarding and paywall
         if (path == '/onboarding' || path == '/paywall') return null;
@@ -145,6 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/family-login', builder: (_, __) => const FamilyLoginScreen()),
       GoRoute(path: '/qibla', builder: (_, __) => const CompassScreen()),
       GoRoute(path: '/paywall', builder: (_, __) => const PaywallScreen()),
+      GoRoute(path: '/force-update', builder: (_, __) => const ForceUpdateScreen()),
     ],
   );
 });

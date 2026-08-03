@@ -79,6 +79,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen>
             ),
           ],
         ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
         actions: [
           TextButton(
             onPressed: () {
@@ -87,18 +88,23 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen>
             }, 
             child: const Text('Delete', style: TextStyle(color: Colors.red))
           ),
-          const Spacer(),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              final newName = nameCtrl.text.trim();
-              final newTarget = int.tryParse(targetCtrl.text.trim()) ?? 33;
-              if (newName.isNotEmpty && newTarget > 0) {
-                ref.read(tasbihListProvider.notifier).updateTasbih(widget.tasbihId, name: newName, target: newTarget);
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Save'),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () {
+                  final newName = nameCtrl.text.trim();
+                  final newTarget = int.tryParse(targetCtrl.text.trim()) ?? 33;
+                  if (newName.isNotEmpty && newTarget > 0) {
+                    ref.read(tasbihListProvider.notifier).updateTasbih(widget.tasbihId, name: newName, target: newTarget);
+                    Navigator.pop(ctx);
+                  }
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
         ],
       );

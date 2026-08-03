@@ -253,7 +253,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Widget _featureGrid(BuildContext context, bool isDark) {
     final tiles = [
       _TileData(Icons.menu_book_rounded,  'Al-Quran',     'Kanzul Iman',        '/quran'),
-      _TileData(Icons.auto_stories,       'Hadith',       '22,000+ narrations', '/hadith'),
+      _TileData(Icons.auto_stories,       'Bahar-e-Shariat', 'Islamic law & rulings', '/hadith'),
       _TileData(Icons.mosque_rounded,     'Namaz Guide',  'Hanafi steps',       '/namaz'),
       _TileData(Icons.blur_circular,      'Tasbih',       'Dhikr counter',      '/tasbih'),
       _TileData(Icons.star_outline,       '99 Names',     'Asma-ul-Husna',      '/asma'),
