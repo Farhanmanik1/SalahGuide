@@ -23,6 +23,8 @@ import '../data/repositories/auth_repository.dart';
 import '../data/local/preferences.dart';
 import '../features/force_update/force_update_provider.dart';
 import '../features/force_update/force_update_screen.dart';
+import '../features/memorize/memorize_list_screen.dart';
+import '../features/memorize/memorize_player_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -32,7 +34,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final isUpdateRequired = forceUpdateAsync.valueOrNull ?? false;
+      final isUpdateRequired = forceUpdateAsync.value ?? false;
 
       final path = state.uri.path;
       
@@ -144,13 +146,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/namaz', builder: (_, __) => const NamazGuideScreen()),
       GoRoute(path: '/hadith', builder: (_, __) => const HadithScreen()),
-      GoRoute(
-        path: '/hadith/:id',
-        builder: (_, state) {
-          final id = state.pathParameters['id'] ?? '1';
-          return HadithDetailScreen(id: id);
-        },
-      ),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       GoRoute(path: '/manual-times', builder: (_, __) => const ManualTimesScreen()),
       GoRoute(path: '/app-blocking', builder: (_, __) => const AppBlockingManager()),
@@ -160,6 +155,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/qibla', builder: (_, __) => const CompassScreen()),
       GoRoute(path: '/paywall', builder: (_, __) => const PaywallScreen()),
       GoRoute(path: '/force-update', builder: (_, __) => const ForceUpdateScreen()),
+      GoRoute(path: '/memorize', builder: (_, __) => const MemorizeListScreen()),
+      GoRoute(
+        path: '/memorize/:id',
+        builder: (_, state) {
+          final surahNum = int.tryParse(state.pathParameters['id'] ?? '1') ?? 1;
+          return MemorizePlayerScreen(surahNumber: surahNum);
+        },
+      ),
     ],
   );
 });

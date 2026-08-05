@@ -17,7 +17,7 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
         centerTitle: true,
         backgroundColor: Colors.transparent,
       ),
-      backgroundColor: AppTheme.primaryColor,
+      backgroundColor: AppTheme.accent,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -25,7 +25,7 @@ class _HadithScreenState extends ConsumerState<HadithScreen> {
             const Icon(
               Icons.auto_stories,
               size: 80,
-              color: AppTheme.accentColor,
+              color: AppTheme.accent,
             ),
             const SizedBox(height: 24),
             const Text(

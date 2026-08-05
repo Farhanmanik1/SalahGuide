@@ -45,7 +45,7 @@ class ForceUpdateScreen extends StatelessWidget {
     return WillPopScope(
       onWillPop: () async => false,
       child: Scaffold(
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: AppTheme.accent,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -57,7 +57,7 @@ class ForceUpdateScreen extends StatelessWidget {
                 const Icon(
                   Icons.system_update_rounded,
                   size: 100,
-                  color: AppTheme.accentColor,
+                  color: AppTheme.accent,
                 ),
                 const SizedBox(height: 32),
                 const Text(
@@ -83,7 +83,7 @@ class ForceUpdateScreen extends StatelessWidget {
                 ElevatedButton(
                   onPressed: _launchStore,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentColor,
+                    backgroundColor: AppTheme.accent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
