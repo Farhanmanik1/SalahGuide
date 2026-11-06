@@ -40,6 +40,7 @@ class AnalyzeRequest(BaseModel):
     arabic_ayah: str
     expected_words: List[str]
     is_hafiz_strict: bool = False
+    api_key: Optional[str] = None
 
 def compute_strict_word_score(words: list, makharij_errors: list, is_hafiz_strict: bool, reported_score: int) -> int:
     if not words:
@@ -55,6 +56,9 @@ def compute_strict_word_score(words: list, makharij_errors: list, is_hafiz_stric
     error_ratio = error_count / total
     skipped_ratio = skipped_count / total
 
+    if correct_count == 0:
+        return 0
+
     math_score = (accuracy_ratio * 100.0) - (slip_ratio * 40.0) - (error_ratio * 80.0) - (skipped_ratio * 100.0)
     math_score -= len(makharij_errors) * 15.0
 
@@ -62,6 +66,9 @@ def compute_strict_word_score(words: list, makharij_errors: list, is_hafiz_stric
     # CANNOT receive a passing grade. Hard cap at 40!
     if error_count > 0 or makharij_errors:
         math_score = min(math_score, 40.0)
+
+    if error_count >= 2:
+        math_score = min(math_score, 20.0)
 
     if is_hafiz_strict and (error_count > 0 or makharij_errors):
         math_score = min(math_score, 25.0)
@@ -145,9 +152,9 @@ def health():
 @app.post("/analyze-tajweed")
 @app.post("/api/analyze-tajweed")
 def analyze_tajweed(req: AnalyzeRequest):
-    api_key = GEMINI_API_KEY
+    api_key = req.api_key or GEMINI_API_KEY
     if not api_key:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured on server")
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured on server or request")
 
     system_prompt = f"""You are a world-class grand master Sheikh of Tajweed and Qira'at (Muqri').
 Evaluate the student's audio recitation with extreme phonetic rigor:
@@ -155,6 +162,16 @@ Evaluate the student's audio recitation with extreme phonetic rigor:
 - Arabic: "{req.arabic_ayah}"
 - Expected Words: {json.dumps(req.expected_words, ensure_ascii=False)}
 - Mode: {"HAFIZ CERTIFICATION MODE" if req.is_hafiz_strict else "STANDARD TAJWEED EXAM"}
+
+ABSOLUTE CARDINAL RULE 0: ZERO AUTO-CORRECTION (RAW PHONETIC TRANSCRIPTION ONLY)
+- DO NOT AUTO-CORRECT the student's speech to match the expected Holy Quranic text!
+- Audio models frequently hallucinate canonical text when hearing flawed, mispronounced, or completely wrong words.
+- YOU ARE STRICTLY FORBIDDEN FROM AUTO-CORRECTING.
+- Transcribe EXACTLY what the student articulated phonetically into the "transcription" field.
+- If the student spoke completely wrong words, gibberish, or substituted letters (e.g. saying Hamzah/Alif instead of Ayn, or light 't' instead of Taa 'ط'), TRANSCRIBE THE ACTUAL SOUNDS HEARD.
+- If the recitation does not match the target verse or is recited incorrectly:
+  * For every incorrect or mangled word, set "status": "mispronounced", "matched": false.
+  * If the student recited every single word wrong or recited wrong words, the score MUST be between 0 and 15. NEVER award a passing grade.
 
 ABSOLUTE SILENCE CHECK:
 If silence, static, or background room noise only, return score: 0, coach_tip: "No recitation detected", all words "skipped".
