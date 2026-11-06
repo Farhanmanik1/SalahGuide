@@ -100,16 +100,21 @@ def apply_consonant_audits(words: list, audit: dict, transcription: str) -> list
     return out
 
 @app.get("/")
+@app.get("/api")
 @app.get("/health")
+@app.get("/api/health")
 def health():
     return {
         "status": "healthy",
         "service": "Faaris Tajweed AI Engine",
-        "cloud": "Google Cloud Run",
+        "cloud": "Vercel Global Edge",
         "uptime": "24/7 Always Online"
     }
 
 @app.post("/api/v1/analyze-tajweed")
+@app.post("/v1/analyze-tajweed")
+@app.post("/analyze-tajweed")
+@app.post("/api/analyze-tajweed")
 def analyze_tajweed(req: AnalyzeRequest):
     api_key = GEMINI_API_KEY
     if not api_key:
@@ -217,4 +222,14 @@ Respond ONLY with raw JSON:
             continue
 
     raise HTTPException(status_code=502, detail=f"All AI models exhausted: {last_error}")
+
+@app.api_route("/{path_name:path}", methods=["GET", "POST"])
+def catch_all(path_name: str):
+    return {
+        "status": "healthy",
+        "service": "Faaris Tajweed AI Engine",
+        "cloud": "Vercel Global Edge",
+        "uptime": "24/7 Always Online",
+        "path_received": path_name
+    }
 
