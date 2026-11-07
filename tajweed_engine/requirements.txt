@@ -1,0 +1,9 @@
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.12
+torch>=2.2.0
+librosa>=0.10.2
+transformers==4.55.0
+quran-transcript>=0.6.4
+quran-muaalem==0.3.0
+

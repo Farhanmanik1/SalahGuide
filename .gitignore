@@ -23,3 +23,5 @@ build/
 .env.*
 training_kit/scratch/
 *.onnx
+tajweed_engine/venv/
+tajweed_engine/__pycache__/
