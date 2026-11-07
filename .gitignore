@@ -19,3 +19,7 @@ local.properties
 SalatGuard_Update.apk
 build/
 *.apk
+.env
+.env.*
+training_kit/scratch/
+*.onnx
