@@ -7,6 +7,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+try:
+    from .acoustic_engine import acoustic_engine
+except ImportError:
+    try:
+        from acoustic_engine import acoustic_engine
+    except ImportError:
+        acoustic_engine = None
+
 app = FastAPI(
     title="Faaris Tajweed AI Engine",
     description="High-Precision Quranic Phonetic & Makharij Audit Backend",
@@ -152,6 +160,17 @@ def health():
 @app.post("/analyze-tajweed")
 @app.post("/api/analyze-tajweed")
 def analyze_tajweed(req: AnalyzeRequest):
+    # 1. Custom Fine-Tuned Acoustic Model (Zero-Hallucination CTC Engine)
+    if acoustic_engine and acoustic_engine.is_ready:
+        custom_result = acoustic_engine.evaluate(
+            audio_base64=req.audio_base64,
+            expected_verse=req.arabic_ayah,
+            expected_words=req.expected_words,
+            is_hafiz_strict=req.is_hafiz_strict
+        )
+        if custom_result:
+            return custom_result
+
     api_key = req.api_key or GEMINI_API_KEY
     if not api_key:
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured on server or request")
